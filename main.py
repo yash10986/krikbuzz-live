@@ -2,6 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -85,6 +86,9 @@ class AskRequest(BaseModel):
 def serialize_user(user: User) -> dict:
     return {"id": user.id, "email": user.email, "name": user.name, "role": user.role}
 
+@app.get("/")
+def serve_frontend():
+    return FileResponse("static/index.html")
 
 @app.get("/api/health")
 def health_check():
