@@ -1,3 +1,4 @@
+import asyncio
 import os
 import re
 from dotenv import load_dotenv
@@ -5,8 +6,8 @@ from google import genai
 
 load_dotenv()
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-MODEL_NAME = "gemini-2.5-flash"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 
 _client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
@@ -18,6 +19,26 @@ ABUSE_PATTERNS = [
 def _local_abuse_check(text: str) -> bool:
     lower = text.lower()
     return any(re.search(pat, lower) for pat in ABUSE_PATTERNS)
+
+
+def _generate_text(prompt: str) -> str:
+    if not _client:
+        return ""
+    resp = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
+    return (resp.text or "").strip()
+
+
+def _local_match_answer(question: str, stats: dict) -> str:
+    q = question.lower()
+    if "top scorer" in q or "most runs" in q:
+        ts = stats["top_scorer"]
+        return f"The top scorer is {ts['name']} with {ts['runs']} runs." if ts else "No runs have been scored yet."
+    if "wicket" in q or "top bowler" in q:
+        tb = stats["top_bowler"]
+        return f"The leading bowler is {tb['name']} with {tb['wickets']} wicket(s)." if tb else "No wickets have fallen yet."
+    if "score" in q or "run rate" in q or "over" in q:
+        return f"Current score is {stats['total_runs']}/{stats['total_wickets']} in {stats['overs']} overs (RR: {stats['run_rate']})."
+    return "I can only answer questions based on the recorded live match data."
 
 
 async def is_abusive_message(text: str) -> bool:
@@ -32,10 +53,10 @@ async def is_abusive_message(text: str) -> bool:
             "Otherwise reply with ONLY 'ALLOW'.\n\n"
             f"Message: {text}"
         )
-        resp = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
-        verdict = (resp.text or "").strip().upper()
+        verdict = (await asyncio.to_thread(_generate_text, prompt)).upper()
         return verdict.startswith("BLOCK")
-    except Exception:
+    except Exception as exc:
+        print(f"[AI ERROR] is_abusive_message ({MODEL_NAME}): {type(exc).__name__}: {exc}", flush=True)
         return False
 
 
@@ -51,10 +72,12 @@ async def generate_ball_commentary(ball_data: dict) -> str:
             f"Wicket: {ball_data['is_wicket']} ({ball_data['wicket_type']}), "
             f"Over: {ball_data['over']}.{ball_data['ball_in_over']}."
         )
-        resp = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
-        line = (resp.text or "").strip().splitlines()[0]
+        text = await asyncio.to_thread(_generate_text, prompt)
+        lines = text.splitlines()
+        line = lines[0].strip() if lines else ""
         return line if line else ball_data["commentary"]
-    except Exception:
+    except Exception as exc:
+        print(f"[AI ERROR] generate_ball_commentary ({MODEL_NAME}): {type(exc).__name__}: {exc}", flush=True)
         return ball_data["commentary"]
 
 
@@ -97,16 +120,7 @@ def build_match_stats(balls: list) -> dict:
 
 async def answer_match_question(question: str, stats: dict) -> str:
     if not _client:
-        q = question.lower()
-        if "top scorer" in q or "most runs" in q:
-            ts = stats["top_scorer"]
-            return f"The top scorer is {ts['name']} with {ts['runs']} runs." if ts else "No runs have been scored yet."
-        if "wicket" in q or "top bowler" in q:
-            tb = stats["top_bowler"]
-            return f"The leading bowler is {tb['name']} with {tb['wickets']} wicket(s)." if tb else "No wickets have fallen yet."
-        if "score" in q or "run rate" in q or "over" in q:
-            return f"Current score is {stats['total_runs']}/{stats['total_wickets']} in {stats['overs']} overs (RR: {stats['run_rate']})."
-        return "I can only answer questions based on the recorded live match data."
+        return _local_match_answer(question, stats)
 
     try:
         prompt = (
@@ -119,7 +133,8 @@ async def answer_match_question(question: str, stats: dict) -> str:
             f"MATCH DATA: {stats}\n\n"
             f"QUESTION: {question}"
         )
-        resp = _client.models.generate_content(model=MODEL_NAME, contents=prompt)
-        return (resp.text or "").strip()
-    except Exception:
-        return "I cannot answer that from the available match data right now."
+        answer = await asyncio.to_thread(_generate_text, prompt)
+        return answer if answer else _local_match_answer(question, stats)
+    except Exception as exc:
+        print(f"[AI ERROR] answer_match_question ({MODEL_NAME}): {type(exc).__name__}: {exc}", flush=True)
+        return _local_match_answer(question, stats)
