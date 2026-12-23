@@ -1,5 +1,7 @@
 # Krikbuzz Live
 
+**Live Demo:** https://krikbuzz-live-j76l.onrender.com/
+
 Real-time T20 cricket scoreboard, ball-by-ball simulator, over predictions, moderated fan chat, and grounded AI assistant built with **FastAPI**, **WebSockets**, **SQLAlchemy**, **Tailwind CSS**, and **Gemini API**.
 
 ## Key Features
