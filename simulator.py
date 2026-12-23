@@ -1,0 +1,171 @@
+import asyncio
+import random
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+from database import SessionLocal
+from models import Match, Ball
+from ws_hub import hub
+from predictions import score_completed_over
+
+BATTERS_A = ["R. Sharma", "V. Kohli", "S. Yadav", "H. Pandya", "R. Jadeja", "R. Pant"]
+BOWLERS_B = ["M. Starc", "P. Cummins", "J. Hazlewood", "A. Zampa", "G. Maxwell"]
+
+BATTERS_B = ["T. Head", "M. Marsh", "S. Smith", "G. Maxwell", "T. David", "M. Stoinis"]
+BOWLERS_A = ["J. Bumrah", "M. Siraj", "A. Singh", "K. Yadav", "H. Pandya"]
+
+OUTCOMES = [
+    (0, None, True, False, None),
+    (0, None, True, False, None),
+    (1, None, True, False, None),
+    (1, None, True, False, None),
+    (1, None, True, False, None),
+    (2, None, True, False, None),
+    (4, None, True, False, None),
+    (4, None, True, False, None),
+    (6, None, True, False, None),
+    (1, "wide", False, False, None),
+    (1, "noball", False, False, None),
+    (0, None, True, True, "caught"),
+    (0, None, True, True, "bowled"),
+]
+
+
+def ensure_demo_match(db: Session):
+    match = db.query(Match).filter(Match.id == "demo").first()
+    if not match:
+        match = Match(
+            id="demo",
+            title="IND vs AUS · T20 Live",
+            team_a="IND",
+            team_b="AUS",
+            status="live",
+            current_innings=1,
+        )
+        db.add(match)
+        db.commit()
+    return match
+
+
+def compute_scoreboard(db: Session, match_id: str, innings: int) -> dict:
+    balls = (
+        db.query(Ball)
+        .filter(Ball.match_id == match_id, Ball.innings == innings)
+        .order_by(Ball.seq.asc())
+        .all()
+    )
+    runs = sum(b.runs for b in balls)
+    wickets = sum(1 for b in balls if b.is_wicket)
+    legal_balls = sum(1 for b in balls if b.is_legal)
+    overs_completed = legal_balls // 6
+    balls_in_current_over = legal_balls % 6
+    overs_str = f"{overs_completed}.{balls_in_current_over}"
+    run_rate = round((runs / legal_balls) * 6, 2) if legal_balls > 0 else 0.0
+
+    return {
+        "innings": innings,
+        "runs": runs,
+        "wickets": wickets,
+        "legal_balls": legal_balls,
+        "overs": overs_str,
+        "current_over": overs_completed,
+        "run_rate": run_rate,
+    }
+
+
+def serialize_ball(ball: Ball, scoreboard: dict) -> dict:
+    return {
+        "type": "ball",
+        "seq": ball.seq,
+        "match_id": ball.match_id,
+        "innings": ball.innings,
+        "over": ball.over,
+        "ball_in_over": ball.ball_in_over,
+        "batter": ball.batter,
+        "bowler": ball.bowler,
+        "runs": ball.runs,
+        "extra_type": ball.extra_type,
+        "is_legal": ball.is_legal,
+        "is_wicket": ball.is_wicket,
+        "wicket_type": ball.wicket_type,
+        "commentary": ball.commentary,
+        "scoreboard": scoreboard,
+    }
+
+
+async def simulate_next_ball(match_id: str = "demo") -> dict:
+    db = SessionLocal()
+    try:
+        match = db.query(Match).filter(Match.id == match_id).first()
+        if not match:
+            match = ensure_demo_match(db)
+
+        innings = match.current_innings
+        board = compute_scoreboard(db, match_id, innings)
+
+        if board["legal_balls"] >= 120 or board["wickets"] >= 10:
+            if innings == 1:
+                match.current_innings = 2
+                db.commit()
+                innings = 2
+            else:
+                db.query(Ball).filter(Ball.match_id == match_id).delete()
+                match.current_innings = 1
+                db.commit()
+                innings = 1
+            board = compute_scoreboard(db, match_id, innings)
+
+        max_seq = db.query(func.max(Ball.seq)).filter(Ball.match_id == match_id).scalar() or 0
+        next_seq = max_seq + 1
+
+        runs, extra_type, is_legal, is_wicket, wicket_type = random.choice(OUTCOMES)
+        over_num = board["legal_balls"] // 6
+        ball_in_over = (board["legal_balls"] % 6) + (1 if is_legal else 0)
+
+        batters = BATTERS_A if innings == 1 else BATTERS_B
+        bowlers = BOWLERS_B if innings == 1 else BOWLERS_A
+        batter = batters[min(board["wickets"], len(batters) - 1)]
+        bowler = bowlers[over_num % len(bowlers)]
+
+        fallback_comm = (
+            f"OUT! {batter} is {wicket_type} off {bowler}."
+            if is_wicket
+            else f"{bowler} to {batter}, {runs} run(s){' (' + extra_type + ')' if extra_type else ''}."
+        )
+
+        ball = Ball(
+            match_id=match_id,
+            seq=next_seq,
+            innings=innings,
+            over=over_num,
+            ball_in_over=ball_in_over,
+            batter=batter,
+            bowler=bowler,
+            runs=runs,
+            extra_type=extra_type,
+            is_legal=is_legal,
+            is_wicket=is_wicket,
+            wicket_type=wicket_type,
+            commentary=fallback_comm,
+        )
+        db.add(ball)
+        db.commit()
+        db.refresh(ball)
+
+        updated_board = compute_scoreboard(db, match_id, innings)
+        if is_legal and updated_board["legal_balls"] > 0 and updated_board["legal_balls"] % 6 == 0:
+            score_completed_over(db, match_id, innings, over_num)
+        payload = serialize_ball(ball, updated_board)
+    finally:
+        db.close()
+
+    await hub.broadcast_ball(match_id, payload)
+    return payload
+
+
+async def run_demo_simulator_loop():
+    while True:
+        try:
+            await simulate_next_ball("demo")
+        except Exception as e:
+            print(f"[simulator] error: {e}")
+        await asyncio.sleep(2.5)

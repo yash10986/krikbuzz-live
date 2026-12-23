@@ -1,15 +1,25 @@
+import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from database import Base, engine, get_db, SessionLocal
-from models import User
-from auth import hash_password, verify_password, create_access_token, get_current_user
+from models import User, Match, Ball, Prediction
+from auth import hash_password, verify_password, create_access_token, get_current_user, require_admin
+from ws_hub import hub
+from predictions import BUCKETS, get_match_leaderboard
+from simulator import (
+    ensure_demo_match,
+    compute_scoreboard,
+    serialize_ball,
+    simulate_next_ball,
+    run_demo_simulator_loop,
+)
 
 
-def seed_admin():
+def seed_initial_data():
     db = SessionLocal()
     try:
         if not db.query(User).filter(User.email == "admin@krikbuzz.live").first():
@@ -20,6 +30,7 @@ def seed_admin():
                 role="admin",
             ))
             db.commit()
+        ensure_demo_match(db)
     finally:
         db.close()
 
@@ -27,8 +38,10 @@ def seed_admin():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    seed_admin()
+    seed_initial_data()
+    sim_task = asyncio.create_task(run_demo_simulator_loop())
     yield
+    sim_task.cancel()
 
 
 app = FastAPI(title="Krikbuzz Live", lifespan=lifespan)
@@ -51,6 +64,12 @@ class SignupRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class PredictionRequest(BaseModel):
+    innings: int
+    over: int
+    bucket: str
 
 
 def serialize_user(user: User) -> dict:
@@ -92,3 +111,135 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
 @app.get("/api/auth/me")
 def me(current_user: User = Depends(get_current_user)):
     return {"user": serialize_user(current_user)}
+
+
+@app.get("/api/matches")
+def list_matches(db: Session = Depends(get_db)):
+    matches = db.query(Match).all()
+    result = []
+    for m in matches:
+        result.append({
+            "id": m.id,
+            "title": m.title,
+            "team_a": m.team_a,
+            "team_b": m.team_b,
+            "status": m.status,
+            "current_innings": m.current_innings,
+            "scoreboard": compute_scoreboard(db, m.id, m.current_innings),
+        })
+    return {"matches": result}
+
+
+@app.get("/api/matches/{match_id}/balls")
+def get_match_balls(match_id: str, since: int = Query(0, ge=0), db: Session = Depends(get_db)):
+    match = db.query(Match).filter(Match.id == match_id).first()
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+
+    balls = (
+        db.query(Ball)
+        .filter(Ball.match_id == match_id, Ball.seq > since)
+        .order_by(Ball.seq.asc())
+        .all()
+    )
+    board = compute_scoreboard(db, match_id, match.current_innings)
+    return {"balls": [serialize_ball(b, board) for b in balls]}
+
+
+@app.post("/api/matches/{match_id}/simulate")
+async def trigger_simulate(match_id: str, admin: User = Depends(require_admin)):
+    ball = await simulate_next_ball(match_id)
+    return {"ball": ball}
+
+
+@app.post("/api/matches/{match_id}/predictions", status_code=status.HTTP_201_CREATED)
+def submit_prediction(
+    match_id: str,
+    req: PredictionRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if req.bucket not in BUCKETS:
+        raise HTTPException(status_code=400, detail="Bucket must be one of: 0-5, 6-10, 11+")
+
+    match = db.query(Match).filter(Match.id == match_id).first()
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+
+    board = compute_scoreboard(db, match_id, match.current_innings)
+    if req.innings < match.current_innings or (
+        req.innings == match.current_innings and req.over <= board["current_over"]
+    ):
+        raise HTTPException(status_code=400, detail="Predictions are locked once the over starts")
+
+    existing = (
+        db.query(Prediction)
+        .filter(
+            Prediction.match_id == match_id,
+            Prediction.user_id == current_user.id,
+            Prediction.innings == req.innings,
+            Prediction.over == req.over,
+        )
+        .first()
+    )
+    if existing:
+        raise HTTPException(status_code=409, detail="You already predicted this over")
+
+    pred = Prediction(
+        match_id=match_id,
+        user_id=current_user.id,
+        innings=req.innings,
+        over=req.over,
+        bucket=req.bucket,
+    )
+    db.add(pred)
+    db.commit()
+    db.refresh(pred)
+    return {
+        "prediction": {
+            "id": pred.id,
+            "match_id": pred.match_id,
+            "innings": pred.innings,
+            "over": pred.over,
+            "bucket": pred.bucket,
+        }
+    }
+
+
+@app.get("/api/matches/{match_id}/leaderboard")
+def match_leaderboard(match_id: str, db: Session = Depends(get_db)):
+    match = db.query(Match).filter(Match.id == match_id).first()
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    return {"leaderboard": get_match_leaderboard(db, match_id)}
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(
+    websocket: WebSocket,
+    matchId: str = Query("demo"),
+    since: int = Query(0, ge=0),
+):
+    db = SessionLocal()
+    try:
+        match = db.query(Match).filter(Match.id == matchId).first()
+        if not match:
+            await websocket.close(code=4004)
+            return
+        missed = (
+            db.query(Ball)
+            .filter(Ball.match_id == matchId, Ball.seq > since)
+            .order_by(Ball.seq.asc())
+            .all()
+        )
+        board = compute_scoreboard(db, matchId, match.current_innings)
+        missed_payloads = [serialize_ball(b, board) for b in missed]
+    finally:
+        db.close()
+
+    await hub.connect(matchId, websocket, missed_payloads)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        hub.disconnect(matchId, websocket)
