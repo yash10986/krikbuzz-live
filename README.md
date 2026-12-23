@@ -39,12 +39,38 @@ Run locally with `venv\Scripts\python test_contract.py` (all passed):
 | `WS` | `/ws?matchId=demo&since=0` | Public | Live ball, commentary & chat stream |
 
 ## Local Setup
-```bash
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# macOS / Linux
-source venv/bin/activate
 
-pip install -r requirements.txt
-uvicorn main:app --reload
+    python -m venv venv
+    # Windows
+    venv\Scripts\activate
+    # macOS / Linux
+    source venv/bin/activate
+
+    pip install -r requirements.txt
+    uvicorn main:app --reload
+
+Open `http://127.0.0.1:8000` for the live app and `http://127.0.0.1:8000/docs` for Swagger UI.
+
+## Environment Variables
+Create a `.env` file in the project root:
+
+    SECRET_KEY=replace-with-a-strong-random-secret
+    DATABASE_URL=sqlite:///./krikbuzz.db
+    GEMINI_API_KEY=your-gemini-api-key-optional
+
+`GEMINI_API_KEY` is optional for local runs; without it, commentary, moderation, and Ask the Match fall back to deterministic local logic.
+
+## Running Contract & Stress Tests
+While `uvicorn main:app --reload` is running in one terminal, run this in a second terminal:
+
+    # Windows (without activating venv)
+    venv\Scripts\python test_contract.py
+
+    # With venv activated
+    python test_contract.py
+
+Default seeded admin account for local testing: `admin@krikbuzz.live` / `admin123` (change or rotate before any sensitive production use).
+
+## Documentation & Deployment
+- **Architecture:** See `ARCHITECTURE.md` for system flow, replay logic, non-blocking AI enrichment, and scaling tradeoffs.
+- **Deployment:** Configured for Render via `render.yaml` (`uvicorn main:app --host 0.0.0.0 --port $PORT`, health check at `/api/health`).

@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        value: sqlite:///./krikbuzz.db
+      - key: GEMINI_API_KEY
+        sync: false
