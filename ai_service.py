@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import re
 import time
@@ -21,6 +22,30 @@ _quota_backoff_until = 0.0
 ABUSE_PATTERNS = [
     r"\b(idiot|stupid|moron|shut up|loser|trash|scum|bastard|bitch|fuck|shit|asshole|dick|cunt|kill yourself|die)\b",
 ]
+
+_OUT_OF_SCOPE_TERMS = (
+    "career",
+    "history",
+    "previous",
+    "last match",
+    "all-time",
+    "record",
+    "average",
+    "in the world",
+    "test match",
+    "test cricket",
+    "ipl",
+    "odi",
+    "world cup",
+    "toss",
+    "weather",
+    "stadium",
+    "pitch",
+    "venue",
+    "umpire",
+    "economy",
+    "strike rate",
+)
 
 
 def _local_abuse_check(text: str) -> bool:
@@ -48,16 +73,68 @@ def _handle_ai_error(func_name: str, exc: Exception) -> None:
     print(f"[AI ERROR] {func_name} ({MODEL_NAME}): {type(exc).__name__}: {exc}", flush=True)
 
 
+def _format_names(names: list[str]) -> str:
+    if len(names) == 1:
+        return names[0]
+    if len(names) == 2:
+        return f"{names[0]} and {names[1]}"
+    return f"{', '.join(names[:-1])}, and {names[-1]}"
+
+
+def _has_direct_stat_data(question: str, stats: dict) -> bool:
+    q = question.lower()
+    if any(term in q for term in _OUT_OF_SCOPE_TERMS):
+        return False
+    if "top scorer" in q or "most runs" in q:
+        return bool(stats.get("batter_runs") or stats.get("top_scorer"))
+    if "top bowler" in q or "leading bowler" in q or "most wickets" in q:
+        return bool(stats.get("bowler_wickets") or stats.get("top_bowler"))
+    if "current run rate" in q or "current score" in q:
+        return "total_runs" in stats or "run_rate" in stats
+    return False
+
+
 def _local_match_answer(question: str, stats: dict) -> str:
     q = question.lower()
     if "top scorer" in q or "most runs" in q:
-        ts = stats["top_scorer"]
-        return f"The top scorer is {ts['name']} with {ts['runs']} runs." if ts else "No runs have been scored yet."
-    if "wicket" in q or "top bowler" in q:
-        tb = stats["top_bowler"]
-        return f"The leading bowler is {tb['name']} with {tb['wickets']} wicket(s)." if tb else "No wickets have fallen yet."
+        batter_runs = stats.get("batter_runs") or {}
+        if batter_runs:
+            max_runs = max(batter_runs.values())
+            if max_runs == 0:
+                return "No runs have been scored yet."
+            leaders = [name for name, runs in batter_runs.items() if runs == max_runs]
+            unit = "run" if max_runs == 1 else "runs"
+            if len(leaders) == 1:
+                return f"The top scorer is {leaders[0]} with {max_runs} {unit}."
+            return f"The top scorers are {_format_names(leaders)} with {max_runs} {unit} each."
+        ts = stats.get("top_scorer")
+        if ts:
+            unit = "run" if ts["runs"] == 1 else "runs"
+            return f"The top scorer is {ts['name']} with {ts['runs']} {unit}."
+        return "No runs have been scored yet."
+
+    if "wicket" in q or "top bowler" in q or "leading bowler" in q:
+        bowler_wickets = stats.get("bowler_wickets") or {}
+        if bowler_wickets:
+            max_wkts = max(bowler_wickets.values())
+            if max_wkts == 0:
+                return "No wickets have fallen yet."
+            leaders = [name for name, wkts in bowler_wickets.items() if wkts == max_wkts]
+            unit = "wicket" if max_wkts == 1 else "wickets"
+            if len(leaders) == 1:
+                return f"The leading bowler is {leaders[0]} with {max_wkts} {unit}."
+            return f"The leading bowlers are {_format_names(leaders)} with {max_wkts} {unit} each."
+        tb = stats.get("top_bowler")
+        if tb:
+            unit = "wicket" if tb["wickets"] == 1 else "wickets"
+            return f"The leading bowler is {tb['name']} with {tb['wickets']} {unit}."
+        return "No wickets have fallen yet."
+
     if "score" in q or "run rate" in q or "over" in q:
-        return f"Current score is {stats['total_runs']}/{stats['total_wickets']} in {stats['overs']} overs (RR: {stats['run_rate']})."
+        return (
+            f"Current score is {stats.get('total_runs', 0)}/{stats.get('total_wickets', 0)} "
+            f"in {stats.get('overs', '0.0')} overs (RR: {stats.get('run_rate', 0.0)})."
+        )
     return "I can only answer questions based on the recorded live match data."
 
 
@@ -156,18 +233,25 @@ async def answer_match_question(question: str, stats: dict) -> str:
         return _local_match_answer(question, stats)
 
     try:
+        stats_json = json.dumps(stats)
         prompt = (
             "You are a cricket match assistant. Answer the user's question using ONLY the JSON match data below. "
             "STRICT RULES:\n"
             "1. Never invent or guess any number, player, or stat not present in the JSON.\n"
             "2. If the JSON does not contain enough data to answer, clearly refuse by saying: "
             "'I cannot answer that from the available match data.'\n"
-            "3. Keep the answer concise (1-2 sentences).\n\n"
-            f"MATCH DATA: {stats}\n\n"
+            "3. Keep the answer concise (1-2 sentences).\n"
+            "4. If multiple players are tied for top scorer or most wickets, list all tied players and their count instead of refusing.\n"
+            "5. For 'top bowler' or 'most wickets', use bowler_wickets or top_bowler; for 'top scorer' or 'most runs', use batter_runs or top_scorer.\n\n"
+            f"MATCH DATA: {stats_json}\n\n"
             f"QUESTION: {question}"
         )
         answer = await asyncio.to_thread(_generate_text, prompt)
-        return answer if answer else _local_match_answer(question, stats)
+        if not answer:
+            return _local_match_answer(question, stats)
+        if "cannot answer that from the available match data" in answer.lower() and _has_direct_stat_data(question, stats):
+            return _local_match_answer(question, stats)
+        return answer
     except Exception as exc:
         _handle_ai_error("answer_match_question", exc)
         return _local_match_answer(question, stats)
