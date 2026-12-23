@@ -86,9 +86,11 @@ class AskRequest(BaseModel):
 def serialize_user(user: User) -> dict:
     return {"id": user.id, "email": user.email, "name": user.name, "role": user.role}
 
+
 @app.get("/")
 def serve_frontend():
     return FileResponse("static/index.html")
+
 
 @app.get("/api/health")
 def health_check():
@@ -262,11 +264,11 @@ async def post_chat_message(
     if not text:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
 
-    if not check_rate_limit(current_user.id):
-        raise HTTPException(status_code=429, detail="Rate limit exceeded (max 5 messages per 10 seconds)")
-
     if await is_abusive_message(text):
         raise HTTPException(status_code=422, detail="Message blocked by AI moderation")
+
+    if not check_rate_limit(current_user.id):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded (max 5 messages per 10 seconds)")
 
     msg = ChatMessage(
         match_id=match_id,
