@@ -216,7 +216,8 @@
       document.getElementById("last-ball-banner").textContent = b.commentary;
 
       const feed = document.getElementById("ball-feed");
-      if (feed.querySelector("p")) feed.innerHTML = "";
+      if (feed.querySelector("p.text-center")) feed.innerHTML = "";
+
       const badgeColor = b.is_wicket ? "bg-rose-600" : b.runs >= 4 ? "bg-emerald-600" : "bg-slate-700";
       const badgeText = b.is_wicket ? "W" : b.extra_type ? `${b.runs}${b.extra_type[0].toUpperCase()}` : `${b.runs}`;
 
