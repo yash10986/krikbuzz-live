@@ -6,6 +6,7 @@ from database import SessionLocal
 from models import Match, Ball
 from ws_hub import hub
 from predictions import score_completed_over
+from ai_service import generate_ball_commentary
 
 BATTERS_A = ["R. Sharma", "V. Kohli", "S. Yadav", "H. Pandya", "R. Jadeja", "R. Pant"]
 BOWLERS_B = ["M. Starc", "P. Cummins", "J. Hazlewood", "A. Zampa", "G. Maxwell"]
@@ -92,6 +93,24 @@ def serialize_ball(ball: Ball, scoreboard: dict) -> dict:
     }
 
 
+async def _enrich_commentary_async(ball_id: int, match_id: str, ball_payload: dict):
+    ai_line = await generate_ball_commentary(ball_payload)
+    if ai_line and ai_line != ball_payload["commentary"]:
+        db = SessionLocal()
+        try:
+            b = db.query(Ball).filter(Ball.id == ball_id).first()
+            if b:
+                b.commentary = ai_line
+                db.commit()
+        finally:
+            db.close()
+        await hub.broadcast_event(match_id, {
+            "type": "commentary",
+            "seq": ball_payload["seq"],
+            "commentary": ai_line,
+        })
+
+
 async def simulate_next_ball(match_id: str = "demo") -> dict:
     db = SessionLocal()
     try:
@@ -159,6 +178,7 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
         db.close()
 
     await hub.broadcast_ball(match_id, payload)
+    asyncio.create_task(_enrich_commentary_async(ball.id, match_id, payload))
     return payload
 
 

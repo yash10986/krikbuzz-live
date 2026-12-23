@@ -6,10 +6,12 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from database import Base, engine, get_db, SessionLocal
-from models import User, Match, Ball, Prediction
+from models import User, Match, Ball, Prediction, ChatMessage
 from auth import hash_password, verify_password, create_access_token, get_current_user, require_admin
 from ws_hub import hub
 from predictions import BUCKETS, get_match_leaderboard
+from chat import check_rate_limit
+from ai_service import is_abusive_message, build_match_stats, answer_match_question
 from simulator import (
     ensure_demo_match,
     compute_scoreboard,
@@ -70,6 +72,14 @@ class PredictionRequest(BaseModel):
     innings: int
     over: int
     bucket: str
+
+
+class ChatRequest(BaseModel):
+    text: str
+
+
+class AskRequest(BaseModel):
+    question: str
 
 
 def serialize_user(user: User) -> dict:
@@ -212,6 +222,86 @@ def match_leaderboard(match_id: str, db: Session = Depends(get_db)):
     if not match:
         raise HTTPException(status_code=404, detail="Match not found")
     return {"leaderboard": get_match_leaderboard(db, match_id)}
+
+
+@app.get("/api/matches/{match_id}/chat")
+def get_chat_messages(match_id: str, db: Session = Depends(get_db)):
+    msgs = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.match_id == match_id)
+        .order_by(ChatMessage.id.desc())
+        .limit(50)
+        .all()
+    )
+    return {
+        "messages": [
+            {
+                "id": m.id,
+                "user_id": m.user_id,
+                "user_name": m.user_name,
+                "text": m.text,
+                "created_at": m.created_at.isoformat(),
+            }
+            for m in reversed(msgs)
+        ]
+    }
+
+
+@app.post("/api/matches/{match_id}/chat", status_code=status.HTTP_201_CREATED)
+async def post_chat_message(
+    match_id: str,
+    req: ChatRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    text = req.text.strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
+
+    if not check_rate_limit(current_user.id):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded (max 5 messages per 10 seconds)")
+
+    if await is_abusive_message(text):
+        raise HTTPException(status_code=422, detail="Message blocked by AI moderation")
+
+    msg = ChatMessage(
+        match_id=match_id,
+        user_id=current_user.id,
+        user_name=current_user.name,
+        text=text,
+    )
+    db.add(msg)
+    db.commit()
+    db.refresh(msg)
+
+    payload = {
+        "type": "chat",
+        "id": msg.id,
+        "match_id": match_id,
+        "user_id": msg.user_id,
+        "user_name": msg.user_name,
+        "text": msg.text,
+        "created_at": msg.created_at.isoformat(),
+    }
+    await hub.broadcast_event(match_id, payload)
+    return {"message": payload}
+
+
+@app.post("/api/matches/{match_id}/ask")
+async def ask_match(match_id: str, req: AskRequest, db: Session = Depends(get_db)):
+    match = db.query(Match).filter(Match.id == match_id).first()
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+
+    balls = (
+        db.query(Ball)
+        .filter(Ball.match_id == match_id, Ball.innings == match.current_innings)
+        .order_by(Ball.seq.asc())
+        .all()
+    )
+    stats = build_match_stats(balls)
+    answer = await answer_match_question(req.question.strip(), stats)
+    return {"answer": answer}
 
 
 @app.websocket("/ws")
