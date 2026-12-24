@@ -42,35 +42,6 @@
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    /* Additional Theme Presets (additive CSS variable overrides) */
-    [data-theme="oled"] {
-      --bg-base: #000000;
-      --bg-panel: rgba(10, 10, 12, 0.88);
-      --bg-panel-solid: #0a0a0d;
-      --bg-elevated: rgba(20, 20, 26, 0.92);
-      --bg-input: rgba(3, 3, 5, 0.96);
-      --border: rgba(161, 161, 170, 0.16);
-      --border-strong: rgba(161, 161, 170, 0.3);
-      --shadow-glass: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-
-    [data-theme="contrast"] {
-      --bg-base: #070b12;
-      --bg-panel: rgba(14, 21, 34, 0.94);
-      --bg-panel-solid: #0e1522;
-      --bg-elevated: rgba(24, 34, 54, 0.98);
-      --bg-input: #050911;
-      --border: rgba(226, 232, 240, 0.28);
-      --border-strong: rgba(226, 232, 240, 0.48);
-      --text-primary: #ffffff;
-      --text-secondary: #cbd5e1;
-      --text-muted: #94a3b8;
-      --emerald: #34d399;
-      --cyan: #67e8f9;
-      --amber: #fbbf24;
-      --rose: #fb7185;
-    }
-
     *, *::before, *::after {
       box-sizing: border-box;
     }
@@ -95,13 +66,6 @@
         linear-gradient(90deg, rgba(148, 163, 184, 0.028) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
       background-attachment: fixed;
-    }
-
-    [data-theme="oled"] body {
-      background-image:
-        radial-gradient(ellipse 55% 35% at 12% -8%, rgba(16, 185, 129, 0.09), transparent 60%),
-        radial-gradient(ellipse 50% 35% at 90% 0%, rgba(34, 211, 238, 0.07), transparent 55%);
-      background-size: 100% 100%, 100% 100%;
     }
 
     button, input, select {
@@ -288,6 +252,16 @@
       color: var(--text-primary);
       border-color: var(--border-strong);
       background: var(--bg-elevated);
+    }
+
+    .tool-btn.theme-static {
+      cursor: default;
+    }
+
+    .tool-btn.theme-static:hover {
+      color: var(--text-secondary);
+      border-color: var(--border);
+      background: rgba(6, 10, 20, 0.62);
     }
 
     .tool-btn.active {
@@ -2027,10 +2001,10 @@
             <span id="sound-icon" aria-hidden="true">🔇</span>
             <span class="tool-label" id="sound-label">Muted</span>
           </button>
-          <button id="theme-toggle-btn" type="button" class="tool-btn" title="Switch visual contrast theme">
+          <span id="theme-badge" class="tool-btn theme-static" title="Dark theme" aria-label="Theme: Dark">
             <span aria-hidden="true">◐</span>
             <span class="tool-label" id="theme-label">Dark</span>
-          </button>
+          </span>
           <button id="sim-next-btn" type="button" class="tool-btn admin hidden" title="Admin: simulate next delivery">
             +Ball
           </button>
@@ -2459,11 +2433,6 @@
         "linear-gradient(135deg, #ec4899, #f9a8d4)",
         "linear-gradient(135deg, #14b8a6, #5eead4)",
       ];
-      const THEMES = [
-        { key: "dark", label: "Dark" },
-        { key: "oled", label: "OLED" },
-        { key: "contrast", label: "Contrast" },
-      ];
       const CHAT_LIMIT = 5;
       const CHAT_WINDOW_MS = 10000;
 
@@ -2507,15 +2476,11 @@
       let token = "";
       let user = null;
       let soundOn = false;
-      let themeIndex = 0;
 
       try {
         token = localStorage.getItem("kb_token") || "";
         user = JSON.parse(localStorage.getItem("kb_user") || "null");
         soundOn = localStorage.getItem("kb_sound") === "1";
-        const savedTheme = localStorage.getItem("kb_theme") || "dark";
-        const foundIdx = THEMES.findIndex((t) => t.key === savedTheme);
-        themeIndex = foundIdx >= 0 ? foundIdx : 0;
       } catch {
         token = "";
         user = null;
@@ -2588,24 +2553,14 @@
         setInterval(tick, 1000);
       }
 
-      /* Theme control */
-      function applyTheme() {
-        const theme = THEMES[themeIndex] || THEMES[0];
-        if (theme.key === "dark") {
-          document.documentElement.removeAttribute("data-theme");
-        } else {
-          document.documentElement.setAttribute("data-theme", theme.key);
-        }
-        $("theme-label").textContent = theme.label;
+      /* Theme locked to Dark only */
+      function applyDarkTheme() {
+        document.documentElement.removeAttribute("data-theme");
+        const label = $("theme-label");
+        if (label) label.textContent = "Dark";
         try {
-          localStorage.setItem("kb_theme", theme.key);
+          localStorage.removeItem("kb_theme");
         } catch {}
-      }
-
-      function cycleTheme() {
-        themeIndex = (themeIndex + 1) % THEMES.length;
-        applyTheme();
-        showToast(`Theme: ${THEMES[themeIndex].label}`);
       }
 
       /* Web Audio synthetic broadcast chimes (autoplay-safe, zero MP3 files) */
@@ -4258,7 +4213,6 @@
       $("export-csv-btn").addEventListener("click", exportScorecardCSV);
 
       $("sound-toggle-btn").addEventListener("click", toggleSound);
-      $("theme-toggle-btn").addEventListener("click", cycleTheme);
       $("sim-next-btn").addEventListener("click", simulateNextBallAdmin);
       $("copy-score-btn").addEventListener("click", copyScoreSnapshot);
       $("copy-ask-btn").addEventListener("click", copyLatestAIAnswer);
@@ -4355,7 +4309,7 @@
       });
 
       /* Boot */
-      applyTheme();
+      applyDarkTheme();
       updateSoundUI();
       if (soundOn) {
         document.addEventListener("click", unlockAudioFromGesture);
