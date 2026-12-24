@@ -2487,6 +2487,7 @@
       let latestScoreboard = null;
       let pendingLiveRefresh = false;
       let audioCtx = null;
+      let audioUnlocked = false;
 
       let submittingAuth = false;
       let sendingChat = false;
@@ -2606,25 +2607,65 @@
         showToast(`Theme: ${THEMES[themeIndex].label}`);
       }
 
-      /* Web Audio synthetic broadcast chimes (zero MP3 files) */
+      /* Web Audio synthetic broadcast chimes (autoplay-safe, zero MP3 files) */
       function updateSoundUI() {
-        $("sound-toggle-btn").classList.toggle("active", soundOn);
-        $("sound-toggle-btn").setAttribute("aria-pressed", soundOn ? "true" : "false");
+        const btn = $("sound-toggle-btn");
+        const needsTap = soundOn && (!audioCtx || audioCtx.state !== "running");
+        btn.classList.toggle("active", soundOn);
+        btn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        btn.title = needsTap
+          ? "Sound on — click or press a key once to enable browser audio (M)"
+          : "Toggle boundary/wicket sound chimes (M)";
         $("sound-icon").textContent = soundOn ? "🔊" : "🔇";
         $("sound-label").textContent = soundOn ? "Sound" : "Muted";
       }
 
-      function ensureAudioCtx() {
+      function detachAudioUnlockListeners() {
+        document.removeEventListener("click", unlockAudioFromGesture);
+        document.removeEventListener("touchend", unlockAudioFromGesture);
+        document.removeEventListener("keydown", unlockAudioFromGesture);
+      }
+
+      function ensureAudioCtx(fromGesture = false) {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtor) return null;
-        if (!audioCtx) audioCtx = new AudioCtor();
-        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        if (!fromGesture) {
+          if (!audioUnlocked || !audioCtx || audioCtx.state !== "running") return null;
+          return audioCtx;
+        }
+        audioUnlocked = true;
+        if (!audioCtx) {
+          try {
+            audioCtx = new AudioCtor();
+          } catch {
+            return null;
+          }
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().then(() => {
+            if (audioCtx && audioCtx.state === "running") detachAudioUnlockListeners();
+            updateSoundUI();
+          }).catch(() => {});
+        } else if (audioCtx.state === "running") {
+          detachAudioUnlockListeners();
+        }
         return audioCtx;
+      }
+
+      function unlockAudioFromGesture(e) {
+        if (!soundOn) return;
+        if (e && e.target && e.target.closest && e.target.closest("#sound-toggle-btn")) return;
+        if (e && e.type === "keydown" && e.key && e.key.toLowerCase() === "m") {
+          const tag = (e.target && e.target.tagName) || "";
+          if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") return;
+        }
+        ensureAudioCtx(true);
+        updateSoundUI();
       }
 
       function playOutcomeChime(b) {
         if (!soundOn) return;
-        const ctx = ensureAudioCtx();
+        const ctx = ensureAudioCtx(false);
         if (!ctx) return;
 
         const playTone = (freq, startOffset, dur, gainVal, type = "sine") => {
@@ -2657,8 +2698,9 @@
       function toggleSound() {
         soundOn = !soundOn;
         if (soundOn) {
-          const ctx = ensureAudioCtx();
-          if (ctx) {
+          const ctx = ensureAudioCtx(true);
+          const playConfirm = () => {
+            if (!soundOn || !ctx || ctx.state !== "running") return;
             const osc = ctx.createOscillator();
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.03, ctx.currentTime);
@@ -2668,6 +2710,17 @@
             g.connect(ctx.destination);
             osc.start();
             osc.stop(ctx.currentTime + 0.09);
+          };
+          if (ctx) {
+            if (ctx.state === "running") {
+              playConfirm();
+            } else {
+              ctx.resume().then(() => {
+                if (ctx.state === "running") detachAudioUnlockListeners();
+                updateSoundUI();
+                playConfirm();
+              }).catch(() => {});
+            }
           }
         }
         try {
@@ -4265,6 +4318,11 @@
       /* Boot */
       applyTheme();
       updateSoundUI();
+      if (soundOn) {
+        document.addEventListener("click", unlockAudioFromGesture);
+        document.addEventListener("touchend", unlockAudioFromGesture, { passive: true });
+        document.addEventListener("keydown", unlockAudioFromGesture);
+      }
       updateAuthUI();
       startISTClock();
       setInterval(updateRateMeter, 1000);
