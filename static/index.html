@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Krikbuzz Live · Real-Time Cricket & AI</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2310b981'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
@@ -16,7 +17,7 @@
       </div>
       <div class="flex items-center gap-2 text-xs">
         <span id="ws-badge" class="px-2 py-1 rounded-full bg-amber-500/20 text-amber-300" aria-live="polite">Connecting...</span>
-        <button id="auth-btn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-medium text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        <button id="auth-btn" type="button" onclick="openAuthModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-medium text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
           Login
         </button>
       </div>
@@ -45,10 +46,10 @@
 
     <!-- Navigation Tabs -->
     <nav class="grid grid-cols-4 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800" role="tablist">
-      <button role="tab" onclick="switchTab('feed')" id="tab-feed" class="tab-btn py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white">Live Feed</button>
-      <button role="tab" onclick="switchTab('predict')" id="tab-predict" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Predict</button>
-      <button role="tab" onclick="switchTab('chat')" id="tab-chat" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Fan Chat</button>
-      <button role="tab" onclick="switchTab('ask')" id="tab-ask" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Ask AI</button>
+      <button type="button" role="tab" aria-selected="true" onclick="switchTab('feed')" id="tab-feed" class="tab-btn py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white">Live Feed</button>
+      <button type="button" role="tab" aria-selected="false" onclick="switchTab('predict')" id="tab-predict" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Predict</button>
+      <button type="button" role="tab" aria-selected="false" onclick="switchTab('chat')" id="tab-chat" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Fan Chat</button>
+      <button type="button" role="tab" aria-selected="false" onclick="switchTab('ask')" id="tab-ask" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Ask AI</button>
     </nav>
 
     <!-- Panel 1: Ball-by-Ball Feed -->
@@ -66,9 +67,9 @@
           <span id="next-over-label" class="text-xs text-emerald-400 font-medium">Over 2</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <button onclick="submitPrediction('0-5')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">0–5</button>
-          <button onclick="submitPrediction('6-10')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">6–10</button>
-          <button onclick="submitPrediction('11+')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">11+</button>
+          <button type="button" onclick="submitPrediction('0-5')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">0–5</button>
+          <button type="button" onclick="submitPrediction('6-10')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">6–10</button>
+          <button type="button" onclick="submitPrediction('11+')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">11+</button>
         </div>
         <p id="pred-status" class="text-xs text-slate-400 min-h-[1rem]"></p>
       </div>
@@ -76,7 +77,7 @@
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
         <div class="flex justify-between items-center mb-3">
           <h2 class="font-semibold text-sm">Live Leaderboard</h2>
-          <button onclick="loadLeaderboard()" class="text-xs text-emerald-400 hover:underline">Refresh</button>
+          <button type="button" onclick="loadLeaderboard()" class="text-xs text-emerald-400 hover:underline">Refresh</button>
         </div>
         <div id="leaderboard-list" class="space-y-2 text-sm text-slate-400">No predictions scored yet.</div>
       </div>
@@ -89,9 +90,9 @@
       </div>
       <p id="chat-error" class="text-xs text-rose-400 min-h-[1rem]"></p>
       <form onsubmit="sendChat(event)" class="flex gap-2">
-        <input id="chat-input" type="text" placeholder="Type a message (5 msgs / 10s)..." aria-label="Chat message"
+        <input id="chat-input" type="text" maxlength="500" placeholder="Type a message (5 msgs / 10s)..." aria-label="Chat message"
           class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold">Send</button>
+        <button id="chat-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-sm font-semibold">Send</button>
       </form>
     </section>
 
@@ -99,14 +100,14 @@
     <section id="panel-ask" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <h2 class="font-semibold text-sm">Ask the Match (Grounded AI)</h2>
       <div class="flex flex-wrap gap-1.5 text-xs">
-        <button onclick="quickAsk('Who is the top scorer?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Top scorer?</button>
-        <button onclick="quickAsk('Who has the most wickets?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Top bowler?</button>
-        <button onclick="quickAsk('What is the current run rate?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Run rate?</button>
+        <button type="button" onclick="quickAsk('Who is the top scorer?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Top scorer?</button>
+        <button type="button" onclick="quickAsk('Who has the most wickets?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Top bowler?</button>
+        <button type="button" onclick="quickAsk('What is the current run rate?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Run rate?</button>
       </div>
       <form onsubmit="askMatch(event)" class="flex gap-2">
-        <input id="ask-input" type="text" placeholder="Ask anything about this match..." aria-label="Ask the match"
+        <input id="ask-input" type="text" maxlength="300" placeholder="Ask anything about this match..." aria-label="Ask the match"
           class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold">Ask</button>
+        <button id="ask-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-sm font-semibold">Ask</button>
       </form>
       <div id="ask-answer" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-300 min-h-[4rem]">
         Ask a question to get an answer strictly from live match data.
@@ -115,19 +116,19 @@
   </div>
 
   <!-- Auth Modal -->
-  <div id="auth-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 w-full max-w-sm space-y-3">
+  <div id="auth-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <form id="auth-form" onsubmit="submitAuth(event)" novalidate class="bg-slate-900 border border-slate-800 rounded-2xl p-5 w-full max-w-sm space-y-3">
       <div class="flex justify-between items-center">
         <h3 id="auth-modal-title" class="font-bold text-base">Log in to Krikbuzz Live</h3>
-        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white">✕</button>
+        <button type="button" onclick="closeAuthModal()" aria-label="Close login modal" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <input id="auth-name" type="text" placeholder="Your Name (for signup)" class="hidden w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <input id="auth-email" type="email" placeholder="Email" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <input id="auth-pass" type="password" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <p id="auth-error" class="text-xs text-rose-400"></p>
-      <button onclick="submitAuth()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm">Continue</button>
-      <button onclick="toggleAuthMode()" id="auth-toggle" class="w-full text-xs text-slate-400 hover:text-emerald-400">Need an account? Sign up</button>
-    </div>
+      <input id="auth-name" type="text" autocomplete="name" maxlength="60" placeholder="Your Name (for signup)" class="hidden w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <input id="auth-email" type="email" autocomplete="email" placeholder="Email" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <input id="auth-pass" type="password" autocomplete="current-password" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      <p id="auth-error" class="text-xs text-rose-400 min-h-[1rem]"></p>
+      <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 font-semibold text-sm">Continue</button>
+      <button type="button" onclick="toggleAuthMode()" id="auth-toggle" class="w-full text-xs text-slate-400 hover:text-emerald-400">Need an account? Sign up</button>
+    </form>
   </div>
 
   <script>
@@ -139,14 +140,28 @@
     let user = JSON.parse(localStorage.getItem("kb_user") || "null");
     let isSignup = false;
     let ws = null;
+    let reconnectTimer = null;
+    let sendingChat = false;
+    let askingMatch = false;
+    let submittingAuth = false;
+
+    async function safeJson(res) {
+      try {
+        return await res.json();
+      } catch {
+        return {};
+      }
+    }
 
     function updateAuthUI() {
       const btn = document.getElementById("auth-btn");
       if (user) {
         btn.textContent = `${user.name} (Logout)`;
         btn.onclick = () => {
-          token = ""; user = null;
-          localStorage.removeItem("kb_token"); localStorage.removeItem("kb_user");
+          token = "";
+          user = null;
+          localStorage.removeItem("kb_token");
+          localStorage.removeItem("kb_user");
           updateAuthUI();
         };
       } else {
@@ -155,43 +170,87 @@
       }
     }
 
-    function openAuthModal() { document.getElementById("auth-modal").classList.remove("hidden"); }
-    function closeAuthModal() { document.getElementById("auth-modal").classList.add("hidden"); }
+    function openAuthModal() {
+      document.getElementById("auth-error").textContent = "";
+      document.getElementById("auth-modal").classList.remove("hidden");
+      const focusEl = document.getElementById(isSignup ? "auth-name" : "auth-email");
+      if (focusEl) focusEl.focus();
+    }
+
+    function closeAuthModal() {
+      document.getElementById("auth-modal").classList.add("hidden");
+      document.getElementById("auth-pass").value = "";
+      document.getElementById("auth-error").textContent = "";
+      document.getElementById("auth-submit-btn").disabled = false;
+      submittingAuth = false;
+    }
+
     function toggleAuthMode() {
       isSignup = !isSignup;
       document.getElementById("auth-name").classList.toggle("hidden", !isSignup);
       document.getElementById("auth-modal-title").textContent = isSignup ? "Create Fan Account" : "Log in to Krikbuzz Live";
       document.getElementById("auth-toggle").textContent = isSignup ? "Already have an account? Log in" : "Need an account? Sign up";
+      document.getElementById("auth-pass").setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+      document.getElementById("auth-error").textContent = "";
     }
 
-    async function submitAuth() {
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !document.getElementById("auth-modal").classList.contains("hidden")) {
+        closeAuthModal();
+      }
+    });
+
+    async function submitAuth(e) {
+      if (e) e.preventDefault();
+      if (submittingAuth) return;
+
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-pass").value;
       const name = document.getElementById("auth-name").value.trim();
       const errEl = document.getElementById("auth-error");
+      const submitBtn = document.getElementById("auth-submit-btn");
       errEl.textContent = "";
+
+      if (isSignup && !name) {
+        errEl.textContent = "Please enter your name.";
+        return;
+      }
+      if (!email || !password) {
+        errEl.textContent = "Please enter your email and password.";
+        return;
+      }
+
       const url = isSignup ? "/api/auth/signup" : "/api/auth/login";
       const body = isSignup ? { email, password, name } : { email, password };
+      submittingAuth = true;
+      submitBtn.disabled = true;
       try {
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (!res.ok) throw new Error(data.detail || "Auth failed");
-        token = data.token; user = data.user;
+        token = data.token;
+        user = data.user;
         localStorage.setItem("kb_token", token);
         localStorage.setItem("kb_user", JSON.stringify(user));
         updateAuthUI();
         closeAuthModal();
-      } catch (e) { errEl.textContent = e.message; }
+      } catch (err) {
+        errEl.textContent = err.message || "Could not connect to server.";
+      } finally {
+        submittingAuth = false;
+        submitBtn.disabled = false;
+      }
     }
 
     function switchTab(name) {
       ["feed", "predict", "chat", "ask"].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle("hidden", t !== name);
         const btn = document.getElementById(`tab-${t}`);
+        btn.setAttribute("aria-selected", t === name ? "true" : "false");
         btn.className = t === name
           ? "tab-btn py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white"
           : "tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white";
@@ -209,7 +268,7 @@
         currentOver = sb.current_over;
         document.getElementById("score-main").textContent = `${sb.runs}/${sb.wickets}`;
         document.getElementById("overs-main").textContent = `(${sb.overs} ov)`;
-        document.getElementById("rr-main").textContent = sb.run_rate.toFixed(2);
+        document.getElementById("rr-main").textContent = typeof sb.run_rate === "number" ? sb.run_rate.toFixed(2) : "0.00";
         document.getElementById("innings-badge").textContent = `Innings ${sb.innings}`;
         document.getElementById("next-over-label").textContent = `Innings ${sb.innings} · Over ${sb.current_over + 2}`;
       }
@@ -219,32 +278,48 @@
       if (feed.querySelector("p.text-center")) feed.innerHTML = "";
 
       const badgeColor = b.is_wicket ? "bg-rose-600" : b.runs >= 4 ? "bg-emerald-600" : "bg-slate-700";
-      const badgeText = b.is_wicket ? "W" : b.extra_type ? `${b.runs}${b.extra_type[0].toUpperCase()}` : `${b.runs}`;
+      const badgeText = b.is_wicket ? "W" : b.extra_type ? `${b.runs}${String(b.extra_type)[0].toUpperCase()}` : `${b.runs}`;
 
       const card = document.createElement("div");
       card.id = `ball-seq-${b.seq}`;
       card.className = "flex items-start gap-3 bg-slate-900 border border-slate-800 rounded-xl p-3";
-      card.innerHTML = `
-        <div class="shrink-0 w-9 h-9 rounded-full ${badgeColor} flex items-center justify-center font-bold text-sm text-white">${badgeText}</div>
-        <div class="min-w-0 flex-1">
-          <div class="flex justify-between text-xs text-slate-400 mb-0.5">
-            <span>Over ${b.over}.${b.ball_in_over} · ${b.bowler} to ${b.batter}</span>
-            <span>#${b.seq}</span>
-          </div>
-          <p class="comm-text text-sm text-slate-200"></p>
-        </div>`;
-      card.querySelector(".comm-text").textContent = b.commentary;
+
+      const badgeEl = document.createElement("div");
+      badgeEl.className = `shrink-0 w-9 h-9 rounded-full ${badgeColor} flex items-center justify-center font-bold text-sm text-white`;
+      badgeEl.textContent = badgeText;
+
+      const bodyEl = document.createElement("div");
+      bodyEl.className = "min-w-0 flex-1";
+
+      const metaEl = document.createElement("div");
+      metaEl.className = "flex justify-between text-xs text-slate-400 mb-0.5";
+
+      const playersEl = document.createElement("span");
+      playersEl.textContent = `Over ${b.over}.${b.ball_in_over} · ${b.bowler} to ${b.batter}`;
+
+      const seqEl = document.createElement("span");
+      seqEl.textContent = `#${b.seq}`;
+
+      const commEl = document.createElement("p");
+      commEl.className = "comm-text text-sm text-slate-200";
+      commEl.textContent = b.commentary;
+
+      metaEl.append(playersEl, seqEl);
+      bodyEl.append(metaEl, commEl);
+      card.append(badgeEl, bodyEl);
       feed.prepend(card);
     }
 
     function appendChat(m) {
+      if (m.id != null && document.getElementById(`chat-msg-${m.id}`)) return;
       const box = document.getElementById("chat-messages");
       if (box.querySelector("p.text-center")) box.innerHTML = "";
       const div = document.createElement("div");
+      if (m.id != null) div.id = `chat-msg-${m.id}`;
       div.className = "bg-slate-950 border border-slate-800 rounded-xl px-3 py-2";
       const nameEl = document.createElement("span");
       nameEl.className = "font-semibold text-emerald-400 mr-2";
-      nameEl.textContent = m.user_name + ":";
+      nameEl.textContent = `${m.user_name}:`;
       const textEl = document.createElement("span");
       textEl.textContent = m.text;
       div.append(nameEl, textEl);
@@ -253,6 +328,10 @@
     }
 
     function connectWS() {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
       const proto = location.protocol === "https:" ? "wss" : "ws";
       const badge = document.getElementById("ws-badge");
       ws = new WebSocket(`${proto}://${location.host}/ws?matchId=${MATCH_ID}&since=${lastSeq}`);
@@ -261,7 +340,12 @@
         badge.className = "px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-300";
       };
       ws.onmessage = (ev) => {
-        const msg = JSON.parse(ev.data);
+        let msg;
+        try {
+          msg = JSON.parse(ev.data);
+        } catch {
+          return;
+        }
         if (msg.type === "ball") renderBall(msg);
         else if (msg.type === "commentary") {
           const el = document.querySelector(`#ball-seq-${msg.seq} .comm-text`);
@@ -272,7 +356,7 @@
       ws.onclose = () => {
         badge.textContent = "Reconnecting...";
         badge.className = "px-2 py-1 rounded-full bg-amber-500/20 text-amber-300";
-        setTimeout(connectWS, 1500);
+        reconnectTimer = setTimeout(connectWS, 1500);
       };
     }
 
@@ -280,72 +364,146 @@
       const statusEl = document.getElementById("pred-status");
       if (!token) { openAuthModal(); return; }
       statusEl.textContent = "Submitting...";
-      const res = await fetch(`/api/matches/${MATCH_ID}/predictions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ innings: currentInnings, over: currentOver + 1, bucket }),
-      });
-      const data = await res.json();
-      statusEl.textContent = res.ok ? `Locked in ${bucket} for Over ${currentOver + 2}!` : (data.detail || "Failed");
-      statusEl.className = res.ok ? "text-xs text-emerald-400" : "text-xs text-rose-400";
+      statusEl.className = "text-xs text-slate-400";
+      try {
+        const res = await fetch(`/api/matches/${MATCH_ID}/predictions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ innings: currentInnings, over: currentOver + 1, bucket }),
+        });
+        const data = await safeJson(res);
+        statusEl.textContent = res.ok ? `Locked in ${bucket} for Over ${currentOver + 2}!` : (data.detail || "Failed");
+        statusEl.className = res.ok ? "text-xs text-emerald-400" : "text-xs text-rose-400";
+      } catch {
+        statusEl.textContent = "Network error. Please try again.";
+        statusEl.className = "text-xs text-rose-400";
+      }
     }
 
     async function loadLeaderboard() {
-      const res = await fetch(`/api/matches/${MATCH_ID}/leaderboard`);
-      const data = await res.json();
       const box = document.getElementById("leaderboard-list");
-      if (!data.leaderboard.length) { box.textContent = "No predictions scored yet."; return; }
-      box.innerHTML = data.leaderboard.map(r =>
-        `<div class="flex justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
-          <span>#${r.rank} <strong class="text-white">${r.name}</strong></span>
-          <span class="text-emerald-400 font-bold">${r.points} pts</span>
-        </div>`
-      ).join("");
+      try {
+        const res = await fetch(`/api/matches/${MATCH_ID}/leaderboard`);
+        const data = await safeJson(res);
+        if (!res.ok) {
+          box.textContent = data.detail || "Could not load leaderboard.";
+          return;
+        }
+        const rows = Array.isArray(data.leaderboard) ? data.leaderboard : [];
+        if (!rows.length) {
+          box.textContent = "No predictions scored yet.";
+          return;
+        }
+        box.innerHTML = "";
+        rows.forEach((r) => {
+          const rowEl = document.createElement("div");
+          rowEl.className = "flex justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800";
+
+          const leftEl = document.createElement("span");
+          leftEl.textContent = `#${r.rank} `;
+          const nameEl = document.createElement("strong");
+          nameEl.className = "text-white";
+          nameEl.textContent = r.name;
+          leftEl.appendChild(nameEl);
+
+          const ptsEl = document.createElement("span");
+          ptsEl.className = "text-emerald-400 font-bold";
+          ptsEl.textContent = `${r.points} pts`;
+
+          rowEl.append(leftEl, ptsEl);
+          box.appendChild(rowEl);
+        });
+      } catch {
+        box.textContent = "Could not load leaderboard right now.";
+      }
     }
 
     async function loadChat() {
-      const res = await fetch(`/api/matches/${MATCH_ID}/chat`);
-      const data = await res.json();
       const box = document.getElementById("chat-messages");
-      box.innerHTML = "";
-      if (!data.messages.length) { box.innerHTML = '<p class="text-center text-slate-500 py-8">No messages yet. Start the cheer!</p>'; return; }
-      data.messages.forEach(appendChat);
+      try {
+        const res = await fetch(`/api/matches/${MATCH_ID}/chat`);
+        const data = await safeJson(res);
+        if (!res.ok) return;
+        const msgs = Array.isArray(data.messages) ? data.messages : [];
+        box.innerHTML = "";
+        if (!msgs.length) {
+          box.innerHTML = '<p class="text-center text-slate-500 py-8">No messages yet. Start the cheer!</p>';
+          return;
+        }
+        msgs.forEach(appendChat);
+      } catch {
+        box.innerHTML = '<p class="text-center text-rose-400 py-8">Could not load chat messages.</p>';
+      }
     }
 
     async function sendChat(e) {
       e.preventDefault();
       if (!token) { openAuthModal(); return; }
+      if (sendingChat) return;
+
       const input = document.getElementById("chat-input");
       const errEl = document.getElementById("chat-error");
+      const submitBtn = document.getElementById("chat-submit-btn");
       errEl.textContent = "";
       const text = input.value.trim();
       if (!text) return;
-      const res = await fetch(`/api/matches/${MATCH_ID}/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ text }),
-      });
-      const data = await res.json();
-      if (!res.ok) errEl.textContent = data.detail || "Could not send message";
-      else input.value = "";
+
+      sendingChat = true;
+      submitBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/matches/${MATCH_ID}/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ text }),
+        });
+        const data = await safeJson(res);
+        if (!res.ok) {
+          errEl.textContent = data.detail || "Could not send message";
+        } else {
+          input.value = "";
+          if (data.message) appendChat(data.message);
+        }
+      } catch {
+        errEl.textContent = "Network error. Please try again.";
+      } finally {
+        sendingChat = false;
+        submitBtn.disabled = false;
+      }
     }
 
-    function quickAsk(q) { document.getElementById("ask-input").value = q; askMatch(new Event("submit")); }
+    function quickAsk(q) {
+      if (askingMatch) return;
+      document.getElementById("ask-input").value = q;
+      askMatch(new Event("submit"));
+    }
 
     async function askMatch(e) {
       e.preventDefault();
+      if (askingMatch) return;
+
       const input = document.getElementById("ask-input");
       const ansEl = document.getElementById("ask-answer");
+      const submitBtn = document.getElementById("ask-submit-btn");
       const question = input.value.trim();
       if (!question) return;
+
+      askingMatch = true;
+      submitBtn.disabled = true;
       ansEl.textContent = "Thinking from live match data...";
-      const res = await fetch(`/api/matches/${MATCH_ID}/ask`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
-      });
-      const data = await res.json();
-      ansEl.textContent = data.answer || data.detail || "No answer available.";
+      try {
+        const res = await fetch(`/api/matches/${MATCH_ID}/ask`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+        const data = await safeJson(res);
+        ansEl.textContent = data.answer || data.detail || "No answer available.";
+      } catch {
+        ansEl.textContent = "Network error. Please try again.";
+      } finally {
+        askingMatch = false;
+        submitBtn.disabled = false;
+      }
     }
 
     updateAuthUI();

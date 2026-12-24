@@ -1,8 +1,9 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocketDisconnect, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -26,10 +27,11 @@ def seed_initial_data():
     db = SessionLocal()
     try:
         if not db.query(User).filter(User.email == "admin@krikbuzz.live").first():
+            admin_password = os.getenv("ADMIN_PASSWORD", "admin123")
             db.add(User(
                 email="admin@krikbuzz.live",
                 name="Match Admin",
-                password_hash=hash_password("admin123"),
+                password_hash=hash_password(admin_password),
                 role="admin",
             ))
             db.commit()
@@ -43,8 +45,14 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     seed_initial_data()
     sim_task = asyncio.create_task(run_demo_simulator_loop())
-    yield
-    sim_task.cancel()
+    try:
+        yield
+    finally:
+        sim_task.cancel()
+        try:
+            await sim_task
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(title="Krikbuzz Live", lifespan=lifespan)
@@ -52,7 +60,7 @@ app = FastAPI(title="Krikbuzz Live", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -92,6 +100,16 @@ def serve_frontend():
     return FileResponse("static/index.html")
 
 
+@app.head("/", include_in_schema=False)
+def head_frontend():
+    return Response(status_code=200)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=204)
+
+
 @app.get("/api/health")
 def health_check():
     return {"status": "ok"}
@@ -100,12 +118,19 @@ def health_check():
 @app.post("/api/auth/signup", status_code=status.HTTP_201_CREATED)
 def signup(req: SignupRequest, db: Session = Depends(get_db)):
     email = req.email.strip().lower()
+    name = req.name.strip()
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address")
+    if not name or len(name) > 60:
+        raise HTTPException(status_code=400, detail="Name must be between 1 and 60 characters")
+    if not req.password:
+        raise HTTPException(status_code=400, detail="Password cannot be empty")
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=400, detail="Email already registered")
 
     user = User(
         email=email,
-        name=req.name.strip(),
+        name=name,
         password_hash=hash_password(req.password),
         role="fan",
     )
@@ -232,6 +257,10 @@ def match_leaderboard(match_id: str, db: Session = Depends(get_db)):
 
 @app.get("/api/matches/{match_id}/chat")
 def get_chat_messages(match_id: str, db: Session = Depends(get_db)):
+    match = db.query(Match).filter(Match.id == match_id).first()
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+
     msgs = (
         db.query(ChatMessage)
         .filter(ChatMessage.match_id == match_id)
@@ -260,15 +289,21 @@ async def post_chat_message(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    match = db.query(Match).filter(Match.id == match_id).first()
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+
     text = req.text.strip()
     if not text:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
-
-    if await is_abusive_message(text):
-        raise HTTPException(status_code=422, detail="Message blocked by AI moderation")
+    if len(text) > 500:
+        raise HTTPException(status_code=400, detail="Message must be 500 characters or fewer")
 
     if not check_rate_limit(current_user.id):
         raise HTTPException(status_code=429, detail="Rate limit exceeded (max 5 messages per 10 seconds)")
+
+    if await is_abusive_message(text):
+        raise HTTPException(status_code=422, detail="Message blocked by AI moderation")
 
     msg = ChatMessage(
         match_id=match_id,
@@ -299,6 +334,12 @@ async def ask_match(match_id: str, req: AskRequest, db: Session = Depends(get_db
     if not match:
         raise HTTPException(status_code=404, detail="Match not found")
 
+    question = req.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Question cannot be empty")
+    if len(question) > 300:
+        raise HTTPException(status_code=400, detail="Question must be 300 characters or fewer")
+
     balls = (
         db.query(Ball)
         .filter(Ball.match_id == match_id, Ball.innings == match.current_innings)
@@ -306,7 +347,7 @@ async def ask_match(match_id: str, req: AskRequest, db: Session = Depends(get_db
         .all()
     )
     stats = build_match_stats(balls)
-    answer = await answer_match_question(req.question.strip(), stats)
+    answer = await answer_match_question(question, stats)
     return {"answer": answer}
 
 
