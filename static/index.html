@@ -3401,6 +3401,7 @@
         );
         document.querySelectorAll(".pred-btn").forEach((btn) => {
           btn.classList.toggle("locked", Boolean(lockedPick && btn.dataset.bucket === lockedPick.bucket));
+          btn.disabled = Boolean(lockedPick) || submittingPred;
         });
       }
 
@@ -3601,6 +3602,10 @@
         feed.scrollTop = 0;
         feed.innerHTML = '<div class="empty-state">New match starting...</div>';
         document.title = "0/0 (0.0) · Krikbuzz Live";
+        myPicks = [];
+        saveMyPicks();
+        $("pred-status").className = "feedback-line";
+        $("pred-status").textContent = "";
         updatePredButtonHighlights();
         scheduleDerivedUI();
         loadLeaderboard();
@@ -3826,9 +3831,12 @@
         $("rrr-main").className = "metric-value muted";
         $("rrr-main").textContent = "—";
         $("rrr-sub").textContent = "Innings 1";
+        $("pred-status").className = "feedback-line";
+        $("pred-status").textContent = "";
         updateTossBadge(null, null);
         loadMyPicks();
         renderMyPicks();
+        updatePredButtonHighlights();
         hydrateInitialMeta();
         loadLeaderboard();
         loadChat();
@@ -3991,6 +3999,16 @@
         const statusEl = $("pred-status");
         const buttons = document.querySelectorAll(".pred-btn");
         const targetOver = currentOver + 1;
+        const existingPick = myPicks.find(
+          (p) => p.innings === currentInnings && p.over === targetOver
+        );
+        if (existingPick) {
+          statusEl.className = "feedback-line ok";
+          statusEl.textContent = `Already locked: ${existingPick.bucket} runs for Over ${targetOver + 1}.`;
+          updatePredButtonHighlights();
+          return;
+        }
+
         submittingPred = true;
         buttons.forEach((b) => (b.disabled = true));
         statusEl.className = "feedback-line";
@@ -4029,7 +4047,7 @@
           statusEl.textContent = "Network error. Please try again.";
         } finally {
           submittingPred = false;
-          buttons.forEach((b) => (b.disabled = false));
+          updatePredButtonHighlights();
         }
       }
 

@@ -3,7 +3,7 @@ import random
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from database import SessionLocal
-from models import Match, Ball
+from models import Match, Ball, Prediction
 from ws_hub import hub
 from predictions import score_completed_over
 from ai_service import generate_ball_commentary
@@ -202,6 +202,7 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
                 innings = 2
             else:
                 db.query(Ball).filter(Ball.match_id == match_id).delete()
+                db.query(Prediction).filter(Prediction.match_id == match_id).delete()
                 match.current_innings = 1
                 match.toss_winner, match.toss_decision = pick_toss(match.team_a, match.team_b)
                 reset_toss_winner = match.toss_winner
