@@ -1,513 +1,2335 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Krikbuzz Live · Real-Time Cricket & AI</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2310b981'/%3E%3C/svg%3E" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Krikbuzz Live · Broadcast Command Center</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='%23070b14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%2310b981' stroke-opacity='0.45' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-base: #05080f;
+      --bg-panel: rgba(12, 18, 32, 0.72);
+      --bg-panel-solid: #0d1424;
+      --bg-elevated: rgba(20, 29, 49, 0.78);
+      --bg-input: rgba(6, 10, 20, 0.85);
+      --border: rgba(148, 163, 184, 0.13);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.14);
+      --cyan-border: rgba(34, 211, 238, 0.35);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --rose-border: rgba(244, 63, 94, 0.4);
+      --indigo: #818cf8;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-glass: 0 18px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse 60% 45% at 10% -5%, rgba(16, 185, 129, 0.14), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 92% 0%, rgba(34, 211, 238, 0.11), transparent 55%),
+        radial-gradient(ellipse 50% 45% at 50% 105%, rgba(99, 102, 241, 0.09), transparent 60%),
+        linear-gradient(rgba(148, 163, 184, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.028) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      background-attachment: fixed;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* Slim OS scrollbars */
+    .scroll-area {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+    }
+    .scroll-area::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scroll-area::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.26);
+      border-radius: 999px;
+    }
+    .scroll-area::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.44);
+    }
+
+    /* App shell */
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 14px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .shell {
+        padding: 18px 22px 48px;
+        gap: 18px;
+      }
+    }
+
+    .glass {
+      background: var(--bg-panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-glass);
+    }
+
+    /* Top Command Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(34, 211, 238, 0.2));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .brand-title span {
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: none;
+    }
+
+    @media (min-width: 560px) {
+      .brand-sub {
+        display: block;
+      }
+    }
+
+    .telemetry-strip {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(6, 10, 20, 0.65);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    @media (min-width: 860px) {
+      .telemetry-strip {
+        display: inline-flex;
+      }
+    }
+
+    .telemetry-sep {
+      width: 1px;
+      height: 12px;
+      background: var(--border-strong);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: var(--amber-soft);
+      color: #fcd34d;
+      white-space: nowrap;
+    }
+
+    .status-pill.live {
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: livePulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .btn-auth {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #03150e;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-auth:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-auth.logged-in {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      padding: 5px 11px 5px 6px;
+    }
+
+    .auth-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      color: #031318;
+      font-size: 10px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Hero Scoreboard */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 18px 18px 14px;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 45% 90% at 15% 0%, rgba(16, 185, 129, 0.12), transparent 70%),
+        radial-gradient(ellipse 40% 80% at 88% 10%, rgba(34, 211, 238, 0.1), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .match-label-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .match-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .tag-pill.innings {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: #67e8f9;
+    }
+
+    .tag-pill.allout {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: #fda4af;
+    }
+
+    .hero-main-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .hero-main-grid {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+    }
+
+    .score-cluster {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .score-value {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 6vw, 3.6rem);
+      font-weight: 700;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffffff 30%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .overs-value {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metrics-row {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .metric-card {
+      background: rgba(6, 10, 20, 0.58);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 13px;
+      min-width: 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .metric-card.over-card {
+      min-width: 170px;
+      flex: 1;
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-value.cyan {
+      color: var(--cyan);
+    }
+
+    .over-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 26px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .over-ball-pill {
+      min-width: 24px;
+      height: 24px;
+      padding: 0 5px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: var(--text-primary);
+    }
+
+    .over-ball-pill.four {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: #6ee7b7;
+    }
+
+    .over-ball-pill.six {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: #67e8f9;
+    }
+
+    .over-ball-pill.wicket {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: #fda4af;
+    }
+
+    .over-ball-pill.extra {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+
+    .over-placeholder {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* On-Air Commentary Ticker */
+    .ticker-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(5, 9, 18, 0.8);
+      border: 1px solid var(--border);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .ticker-bar.flash-wicket {
+      border-color: var(--rose-border);
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.18);
+    }
+
+    .ticker-bar.flash-boundary {
+      border-color: var(--emerald-border);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.18);
+    }
+
+    .ticker-bar.flash-ai {
+      border-color: var(--cyan-border);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.18);
+    }
+
+    .on-air-tag {
+      flex-shrink: 0;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(34, 211, 238, 0.18));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #6ee7b7;
+    }
+
+    .ticker-text {
+      font-size: 13.5px;
+      color: #e2e8f0;
+      line-height: 1.35;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    /* Mobile Segmented Tab Bar */
+    .mobile-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 5px;
+      border-radius: 14px;
+    }
+
+    .mobile-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 10px;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .mobile-tab.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(34, 211, 238, 0.14));
+      border-color: var(--emerald-border);
+      color: #ecfdf5;
+    }
+
+    @media (min-width: 1024px) {
+      .mobile-tabs {
+        display: none;
+      }
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: block;
+    }
+
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+    }
+
+    /* Module Cards */
+    .module-panel {
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .module-panel.active-mobile {
+      display: flex;
+    }
+
+    @media (min-width: 1024px) {
+      .module-panel {
+        display: flex;
+      }
+    }
+
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+      flex-wrap: wrap;
+    }
+
+    .module-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .module-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 3px;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .module-dot.cyan { background: var(--cyan); }
+    .module-dot.amber { background: var(--amber); }
+    .module-dot.indigo { background: var(--indigo); }
+
+    .module-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .module-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Ball Feed Filter Chips */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(6, 10, 20, 0.55);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .filter-chip.active {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: #6ee7b7;
+    }
+
+    .ball-feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 62vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    @media (min-width: 1024px) {
+      .ball-feed-list {
+        max-height: 760px;
+      }
+    }
+
+    .ball-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(7, 11, 21, 0.72);
+      border: 1px solid var(--border);
+      transition: border-color 0.25s ease, transform 0.2s ease, background 0.25s ease;
+      animation: cardSlideIn 0.28s ease;
+    }
+
+    .ball-card:hover {
+      background: rgba(15, 23, 42, 0.85);
+      border-color: var(--border-strong);
+    }
+
+    .ball-card.is-wicket {
+      border-left: 3px solid var(--rose);
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.08), rgba(7, 11, 21, 0.72) 45%);
+    }
+
+    .ball-card.is-four {
+      border-left: 3px solid var(--emerald);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.08), rgba(7, 11, 21, 0.72) 45%);
+    }
+
+    .ball-card.is-six {
+      border-left: 3px solid var(--cyan);
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.09), rgba(7, 11, 21, 0.72) 45%);
+    }
+
+    .ball-card.ai-flash {
+      border-color: var(--cyan-border);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.16);
+    }
+
+    @keyframes cardSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ball-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(51, 65, 85, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: var(--text-primary);
+    }
+
+    .ball-badge.wicket {
+      background: linear-gradient(135deg, #e11d48, #f43f5e);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #fff;
+    }
+
+    .ball-badge.four {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #021a12;
+    }
+
+    .ball-badge.six {
+      background: linear-gradient(135deg, #0891b2, #22d3ee);
+      border-color: rgba(103, 232, 249, 0.55);
+      color: #03151b;
+    }
+
+    .ball-badge.extra {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .ball-content {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ball-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .ball-meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .ai-pill {
+      display: none;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--cyan-soft);
+      border: 1px solid var(--cyan-border);
+      color: #67e8f9;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .ball-card.has-ai .ai-pill {
+      display: inline-block;
+    }
+
+    .comm-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      overflow-wrap: anywhere;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+      background: rgba(6, 10, 20, 0.35);
+    }
+
+    /* Ask AI Module */
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .quick-btn:hover {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: #cffafe;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .field {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field::placeholder {
+      color: var(--text-muted);
+    }
+
+    .field:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+    }
+
+    @media (max-width: 640px) {
+      .field {
+        font-size: 16px;
+      }
+    }
+
+    .btn-primary {
+      flex-shrink: 0;
+      padding: 9px 15px;
+      border-radius: 11px;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #03150e;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary.cyan {
+      border-color: rgba(34, 211, 238, 0.45);
+      background: linear-gradient(135deg, #22d3ee, #06b6d4);
+      color: #03151a;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .ai-response-box {
+      background: linear-gradient(180deg, rgba(6, 11, 22, 0.9), rgba(8, 18, 30, 0.78));
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      border-radius: 12px;
+      padding: 12px 13px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      min-height: 60px;
+      overflow-wrap: anywhere;
+    }
+
+    /* Predictions & Leaderboard */
+    .pred-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pred-btn {
+      padding: 11px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(15, 23, 42, 0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.16s ease;
+    }
+
+    .pred-btn:hover:not(:disabled) {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      transform: translateY(-1px);
+    }
+
+    .pred-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .pred-range {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .pred-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .feedback-line {
+      margin: 0;
+      min-height: 18px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .feedback-line.ok { color: #6ee7b7; }
+    .feedback-line.err { color: #fda4af; }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .lb-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lb-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(6, 10, 20, 0.72);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .lb-rank {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .lb-rank.r1 { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .lb-rank.r2 { background: rgba(148, 163, 184, 0.25); color: #e2e8f0; }
+    .lb-rank.r3 { background: rgba(217, 119, 6, 0.22); color: #fdba74; }
+
+    .lb-name {
+      font-weight: 600;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-pts {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    /* Fan Chat Module */
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 250px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    @media (min-width: 1024px) {
+      .chat-list {
+        height: 230px;
+      }
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(6, 10, 20, 0.72);
+      border: 1px solid var(--border);
+      animation: cardSlideIn 0.22s ease;
+    }
+
+    .chat-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #031318;
+    }
+
+    .chat-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .chat-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .chat-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6ee7b7;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chat-time {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .chat-text {
+      margin: 0;
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    /* Auth Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 14, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-radius: 22px;
+      background: rgba(11, 17, 30, 0.96);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .modal-sub {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-size: 15px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .close-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .modal-mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 11px;
+      background: rgba(5, 9, 18, 0.85);
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 7px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .mode-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-wrap {
+      position: relative;
+      display: flex;
+    }
+
+    .field-wrap .field {
+      width: 100%;
+    }
+
+    .field-wrap .field.has-toggle {
+      padding-right: 48px;
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .pw-toggle:hover {
+      color: var(--text-primary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 80;
+      max-width: calc(100vw - 32px);
+      padding: 10px 15px;
+      border-radius: 12px;
+      background: rgba(11, 17, 30, 0.96);
+      border: 1px solid var(--emerald-border);
+      color: #ecfdf5;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.err {
+      border-color: var(--rose-border);
+      color: #ffe4e6;
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
-  <div class="max-w-3xl mx-auto px-3 py-4 pb-16 space-y-4">
-    <!-- Header & Auth -->
-    <header class="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-3 backdrop-blur">
-      <div class="flex items-center gap-2">
-        <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true"></span>
-        <h1 class="text-lg font-bold tracking-tight">Krikbuzz <span class="text-emerald-400">Live</span></h1>
+<body>
+  <div class="shell">
+    <!-- Top OS Command Bar -->
+    <header class="glass topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="4.5" fill="#10b981" />
+            <circle cx="12" cy="12" r="8.5" stroke="#22d3ee" stroke-width="1.6" stroke-dasharray="3 2.5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Krikbuzz <span>Live</span></h1>
+          <div class="brand-sub">BROADCAST OS · REAL-TIME AI</div>
+        </div>
       </div>
-      <div class="flex items-center gap-2 text-xs">
-        <span id="ws-badge" class="px-2 py-1 rounded-full bg-amber-500/20 text-amber-300" aria-live="polite">Connecting...</span>
-        <button id="auth-btn" type="button" onclick="openAuthModal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-medium text-white focus:outline-none focus:ring-2 focus:ring-emerald-400">
-          Login
-        </button>
+
+      <div class="telemetry-strip" aria-hidden="true">
+        <span id="telemetry-match">IND vs AUS · T20</span>
+        <span class="telemetry-sep"></span>
+        <span>EVENTS: <strong id="telemetry-seq" style="color:#f1f5f9">0</strong></span>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="ws-badge" class="status-pill" aria-live="polite">
+          <span class="pulse-dot"></span>
+          <span id="ws-badge-text">Syncing</span>
+        </span>
+        <button id="auth-btn" type="button" class="btn-auth">Sign In</button>
       </div>
     </header>
 
-    <!-- Live Scoreboard -->
-    <section aria-label="Live Scoreboard" class="bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 rounded-2xl p-4 shadow-lg">
-      <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-        <span id="match-title">IND vs AUS · T20 Live</span>
-        <span id="innings-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200">Innings 1</span>
-      </div>
-      <div class="flex items-baseline justify-between">
-        <div>
-          <span id="score-main" class="text-4xl font-extrabold tracking-tight text-white">0/0</span>
-          <span id="overs-main" class="ml-2 text-lg text-slate-400">(0.0 ov)</span>
+    <!-- Hero Scoreboard -->
+    <section class="glass hero" aria-label="Live Scoreboard">
+      <div class="hero-inner">
+        <div class="hero-meta-row">
+          <div class="match-label-group">
+            <span id="match-title" class="match-chip">IND vs AUS · T20 Live</span>
+            <span id="innings-badge" class="tag-pill innings">Innings 1</span>
+            <span id="allout-badge" class="tag-pill allout hidden">All Out</span>
+          </div>
+          <span id="hero-seq-pill" class="tag-pill">Ball #0</span>
         </div>
-        <div class="text-right">
-          <div class="text-xs text-slate-400">Run Rate</div>
-          <div id="rr-main" class="text-xl font-bold text-emerald-400">0.00</div>
+
+        <div class="hero-main-grid">
+          <div class="score-cluster">
+            <span id="score-main" class="score-value">0/0</span>
+            <span id="overs-main" class="overs-value">(0.0 ov)</span>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-card">
+              <span class="metric-label">Run Rate</span>
+              <span id="rr-main" class="metric-value">0.00</span>
+            </div>
+            <div class="metric-card over-card">
+              <span class="metric-label">This Over</span>
+              <div id="over-strip" class="over-strip">
+                <span class="over-placeholder">Waiting...</span>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div id="last-ball-banner" class="mt-3 text-sm text-slate-300 bg-slate-950/60 border border-slate-800/80 rounded-xl px-3 py-2" aria-live="polite">
-        Waiting for next delivery...
+
+        <div id="ticker-bar" class="ticker-bar" aria-live="polite">
+          <span class="on-air-tag">ON AIR</span>
+          <span id="last-ball-banner" class="ticker-text">Connecting to live commentary stream...</span>
+        </div>
       </div>
     </section>
 
-    <!-- Navigation Tabs -->
-    <nav class="grid grid-cols-4 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800" role="tablist">
-      <button type="button" role="tab" aria-selected="true" onclick="switchTab('feed')" id="tab-feed" class="tab-btn py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white">Live Feed</button>
-      <button type="button" role="tab" aria-selected="false" onclick="switchTab('predict')" id="tab-predict" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Predict</button>
-      <button type="button" role="tab" aria-selected="false" onclick="switchTab('chat')" id="tab-chat" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Fan Chat</button>
-      <button type="button" role="tab" aria-selected="false" onclick="switchTab('ask')" id="tab-ask" class="tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white">Ask AI</button>
+    <!-- Mobile Tab Switcher (hidden on desktop >= 1024px) -->
+    <nav class="glass mobile-tabs" role="tablist" aria-label="Dashboard panels">
+      <button type="button" role="tab" aria-selected="true" class="mobile-tab active" data-tab="feed">Live Feed</button>
+      <button type="button" role="tab" aria-selected="false" class="mobile-tab" data-tab="predict">Predict</button>
+      <button type="button" role="tab" aria-selected="false" class="mobile-tab" data-tab="chat">Fan Chat</button>
+      <button type="button" role="tab" aria-selected="false" class="mobile-tab" data-tab="ask">Ask AI</button>
     </nav>
 
-    <!-- Panel 1: Ball-by-Ball Feed -->
-    <section id="panel-feed" class="space-y-2">
-      <div id="ball-feed" class="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
-        <p class="text-center text-sm text-slate-500 py-6">Loading live deliveries...</p>
-      </div>
-    </section>
-
-    <!-- Panel 2: Predictions & Leaderboard -->
-    <section id="panel-predict" class="hidden space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex justify-between items-center">
-          <h2 class="font-semibold text-sm">Predict Runs in Next Over</h2>
-          <span id="next-over-label" class="text-xs text-emerald-400 font-medium">Over 2</span>
+    <!-- Main Dashboard Grid -->
+    <main class="workspace-grid">
+      <!-- Left Column: Live Ball-by-Ball Feed -->
+      <section id="panel-feed" class="glass module-panel active-mobile" aria-label="Ball by ball feed">
+        <div class="module-header">
+          <div class="module-title-wrap">
+            <span class="module-dot"></span>
+            <h2 class="module-title">Ball-by-Ball Feed</h2>
+            <span id="feed-count" class="tag-pill">0 balls</span>
+          </div>
+          <div class="filter-row" role="group" aria-label="Filter deliveries">
+            <button type="button" class="filter-chip active" data-filter="all">All</button>
+            <button type="button" class="filter-chip" data-filter="boundaries">4s &amp; 6s</button>
+            <button type="button" class="filter-chip" data-filter="wickets">Wickets</button>
+            <button type="button" class="filter-chip" data-filter="extras">Extras</button>
+          </div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="submitPrediction('0-5')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">0–5</button>
-          <button type="button" onclick="submitPrediction('6-10')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">6–10</button>
-          <button type="button" onclick="submitPrediction('11+')" class="py-2.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-sm font-semibold transition">11+</button>
+        <div class="module-body">
+          <div id="ball-feed" class="ball-feed-list scroll-area">
+            <div class="empty-state">Waiting for live deliveries from WebSocket feed...</div>
+          </div>
         </div>
-        <p id="pred-status" class="text-xs text-slate-400 min-h-[1rem]"></p>
-      </div>
+      </section>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div class="flex justify-between items-center mb-3">
-          <h2 class="font-semibold text-sm">Live Leaderboard</h2>
-          <button type="button" onclick="loadLeaderboard()" class="text-xs text-emerald-400 hover:underline">Refresh</button>
-        </div>
-        <div id="leaderboard-list" class="space-y-2 text-sm text-slate-400">No predictions scored yet.</div>
-      </div>
-    </section>
+      <!-- Right Column: Stacked Command Modules -->
+      <div class="right-stack">
+        <!-- Module A: Grounded AI Analyst -->
+        <section id="panel-ask" class="glass module-panel" aria-label="Ask the Match AI">
+          <div class="module-header">
+            <div class="module-title-wrap">
+              <span class="module-dot cyan"></span>
+              <h2 class="module-title">Ask the Match</h2>
+            </div>
+            <span class="tag-pill innings">Grounded AI</span>
+          </div>
+          <div class="module-body">
+            <div class="quick-prompts">
+              <button type="button" class="quick-btn" data-q="Who is the top scorer?">Top scorer?</button>
+              <button type="button" class="quick-btn" data-q="Who has the most wickets?">Top bowler?</button>
+              <button type="button" class="quick-btn" data-q="What is the current run rate?">Run rate?</button>
+              <button type="button" class="quick-btn" data-q="Who won the toss?">Toss check</button>
+            </div>
+            <form id="ask-form" class="input-row">
+              <input id="ask-input" class="field" type="text" maxlength="300" placeholder="Ask strictly about live match stats..." aria-label="Ask the match" />
+              <button id="ask-submit-btn" type="submit" class="btn-primary cyan">Ask</button>
+            </form>
+            <div id="ask-answer" class="ai-response-box">
+              Ask any live stat question — answers are strictly grounded in recorded match JSON.
+            </div>
+          </div>
+        </section>
 
-    <!-- Panel 3: Fan Chat -->
-    <section id="panel-chat" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <div id="chat-messages" class="space-y-2 h-72 overflow-y-auto pr-1 text-sm">
-        <p class="text-center text-slate-500 py-8">No messages yet. Start the cheer!</p>
-      </div>
-      <p id="chat-error" class="text-xs text-rose-400 min-h-[1rem]"></p>
-      <form onsubmit="sendChat(event)" class="flex gap-2">
-        <input id="chat-input" type="text" maxlength="500" placeholder="Type a message (5 msgs / 10s)..." aria-label="Chat message"
-          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-        <button id="chat-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-sm font-semibold">Send</button>
-      </form>
-    </section>
+        <!-- Module B: Over Predictor & Leaderboard -->
+        <section id="panel-predict" class="glass module-panel" aria-label="Predictions and Leaderboard">
+          <div class="module-header">
+            <div class="module-title-wrap">
+              <span class="module-dot amber"></span>
+              <h2 class="module-title">Over Predictor</h2>
+            </div>
+            <span id="next-over-label" class="tag-pill">Innings 1 · Over 2</span>
+          </div>
+          <div class="module-body">
+            <div class="pred-grid">
+              <button type="button" class="pred-btn" data-bucket="0-5">
+                <span class="pred-range">0–5</span>
+                <span class="pred-sub">Low over</span>
+              </button>
+              <button type="button" class="pred-btn" data-bucket="6-10">
+                <span class="pred-range">6–10</span>
+                <span class="pred-sub">Balanced</span>
+              </button>
+              <button type="button" class="pred-btn" data-bucket="11+">
+                <span class="pred-range">11+</span>
+                <span class="pred-sub">Big over</span>
+              </button>
+            </div>
+            <p id="pred-status" class="feedback-line"></p>
 
-    <!-- Panel 4: Ask the Match (AI) -->
-    <section id="panel-ask" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-      <h2 class="font-semibold text-sm">Ask the Match (Grounded AI)</h2>
-      <div class="flex flex-wrap gap-1.5 text-xs">
-        <button type="button" onclick="quickAsk('Who is the top scorer?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Top scorer?</button>
-        <button type="button" onclick="quickAsk('Who has the most wickets?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Top bowler?</button>
-        <button type="button" onclick="quickAsk('What is the current run rate?')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Run rate?</button>
+            <div class="divider"></div>
+
+            <div class="lb-header-row">
+              <span class="lb-label">Live Leaderboard</span>
+              <button id="lb-refresh-btn" type="button" class="btn-ghost">Refresh</button>
+            </div>
+            <div id="leaderboard-list" class="lb-list scroll-area">
+              <div class="empty-state" style="padding:14px;">No predictions scored yet.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Module C: Moderated Fan Chat -->
+        <section id="panel-chat" class="glass module-panel" aria-label="Live Fan Chat">
+          <div class="module-header">
+            <div class="module-title-wrap">
+              <span class="module-dot indigo"></span>
+              <h2 class="module-title">Fan Chat</h2>
+            </div>
+            <span class="tag-pill">AI Moderated</span>
+          </div>
+          <div class="module-body">
+            <div id="chat-messages" class="chat-list scroll-area">
+              <div class="empty-state">No messages yet. Start the cheer!</div>
+            </div>
+            <p id="chat-error" class="feedback-line err"></p>
+            <form id="chat-form" class="input-row">
+              <input id="chat-input" class="field" type="text" maxlength="500" placeholder="Send a cheer (5 msgs / 10s)..." aria-label="Chat message" />
+              <button id="chat-submit-btn" type="submit" class="btn-primary">Send</button>
+            </form>
+          </div>
+        </section>
       </div>
-      <form onsubmit="askMatch(event)" class="flex gap-2">
-        <input id="ask-input" type="text" maxlength="300" placeholder="Ask anything about this match..." aria-label="Ask the match"
-          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-        <button id="ask-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-sm font-semibold">Ask</button>
-      </form>
-      <div id="ask-answer" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-300 min-h-[4rem]">
-        Ask a question to get an answer strictly from live match data.
-      </div>
-    </section>
+    </main>
   </div>
 
   <!-- Auth Modal -->
-  <div id="auth-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <form id="auth-form" onsubmit="submitAuth(event)" novalidate class="bg-slate-900 border border-slate-800 rounded-2xl p-5 w-full max-w-sm space-y-3">
-      <div class="flex justify-between items-center">
-        <h3 id="auth-modal-title" class="font-bold text-base">Log in to Krikbuzz Live</h3>
-        <button type="button" onclick="closeAuthModal()" aria-label="Close login modal" class="text-slate-400 hover:text-white">✕</button>
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <form id="auth-form" class="modal-card" novalidate>
+      <div class="modal-top">
+        <div>
+          <h3 id="auth-modal-title" class="modal-title">Welcome back</h3>
+          <p id="auth-modal-sub" class="modal-sub">Sign in to lock predictions and join Fan Chat.</p>
+        </div>
+        <button id="auth-close-btn" type="button" class="close-btn" aria-label="Close login modal">✕</button>
       </div>
-      <input id="auth-name" type="text" autocomplete="name" maxlength="60" placeholder="Your Name (for signup)" class="hidden w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <input id="auth-email" type="email" autocomplete="email" placeholder="Email" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <input id="auth-pass" type="password" autocomplete="current-password" placeholder="Password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
-      <p id="auth-error" class="text-xs text-rose-400 min-h-[1rem]"></p>
-      <button id="auth-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 font-semibold text-sm">Continue</button>
-      <button type="button" onclick="toggleAuthMode()" id="auth-toggle" class="w-full text-xs text-slate-400 hover:text-emerald-400">Need an account? Sign up</button>
+
+      <div class="modal-mode-switch" role="tablist" aria-label="Authentication mode">
+        <button type="button" id="mode-login-btn" class="mode-btn active">Log In</button>
+        <button type="button" id="mode-signup-btn" class="mode-btn">Sign Up</button>
+      </div>
+
+      <div class="field-stack">
+        <input id="auth-name" class="field hidden" type="text" autocomplete="name" maxlength="60" placeholder="Full name" aria-label="Full name" />
+        <input id="auth-email" class="field" type="email" autocomplete="email" placeholder="Email address" aria-label="Email address" />
+        <div class="field-wrap">
+          <input id="auth-pass" class="field has-toggle" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" />
+          <button id="pw-toggle-btn" type="button" class="pw-toggle" aria-label="Show password">SHOW</button>
+        </div>
+      </div>
+
+      <p id="auth-error" class="feedback-line err"></p>
+      <button id="auth-submit-btn" type="submit" class="btn-primary" style="width:100%; padding:11px;">Log In</button>
     </form>
   </div>
 
+  <!-- Floating Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script>
-    const MATCH_ID = "demo";
-    let lastSeq = 0;
-    let currentInnings = 1;
-    let currentOver = 0;
-    let token = localStorage.getItem("kb_token") || "";
-    let user = JSON.parse(localStorage.getItem("kb_user") || "null");
-    let isSignup = false;
-    let ws = null;
-    let reconnectTimer = null;
-    let sendingChat = false;
-    let askingMatch = false;
-    let submittingAuth = false;
+    (() => {
+      const MATCH_ID = "demo";
+      const AVATAR_GRADIENTS = [
+        "linear-gradient(135deg, #10b981, #34d399)",
+        "linear-gradient(135deg, #06b6d4, #22d3ee)",
+        "linear-gradient(135deg, #6366f1, #a5b4fc)",
+        "linear-gradient(135deg, #f59e0b, #fcd34d)",
+        "linear-gradient(135deg, #ec4899, #f9a8d4)",
+        "linear-gradient(135deg, #14b8a6, #5eead4)",
+      ];
 
-    async function safeJson(res) {
+      let lastSeq = 0;
+      let currentInnings = 1;
+      let currentOver = 0;
+      let activeFilter = "all";
+      let isSignup = false;
+      let ws = null;
+      let reconnectTimer = null;
+      let tickerFlashTimer = null;
+      let toastTimer = null;
+
+      let submittingAuth = false;
+      let sendingChat = false;
+      let askingMatch = false;
+      let submittingPred = false;
+
+      const allBalls = [];
+      const renderedSeqs = new Set();
+      const seenChatIds = new Set();
+
+      let token = "";
+      let user = null;
       try {
-        return await res.json();
+        token = localStorage.getItem("kb_token") || "";
+        user = JSON.parse(localStorage.getItem("kb_user") || "null");
       } catch {
-        return {};
+        token = "";
+        user = null;
       }
-    }
 
-    function updateAuthUI() {
-      const btn = document.getElementById("auth-btn");
-      if (user) {
-        btn.textContent = `${user.name} (Logout)`;
-        btn.onclick = () => {
+      const $ = (id) => document.getElementById(id);
+
+      async function safeJson(res) {
+        try {
+          return await res.json();
+        } catch {
+          return {};
+        }
+      }
+
+      function showToast(msg, isError = false) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.className = `toast show${isError ? " err" : ""}`;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove("show");
+        }, 2800);
+      }
+
+      function getInitials(name) {
+        const parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return "?";
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function getAvatarGradient(name) {
+        const str = String(name || "");
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+          hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+        }
+        return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
+      }
+
+      function formatClock(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+      }
+
+      function flashTicker(type) {
+        const bar = $("ticker-bar");
+        bar.classList.remove("flash-wicket", "flash-boundary", "flash-ai");
+        if (type) bar.classList.add(type);
+        if (tickerFlashTimer) clearTimeout(tickerFlashTimer);
+        tickerFlashTimer = setTimeout(() => {
+          bar.classList.remove("flash-wicket", "flash-boundary", "flash-ai");
+        }, 1600);
+      }
+
+      function updateAuthUI() {
+        const btn = $("auth-btn");
+        btn.innerHTML = "";
+        if (user && user.name) {
+          btn.className = "btn-auth logged-in";
+          const av = document.createElement("span");
+          av.className = "auth-avatar";
+          av.textContent = getInitials(user.name);
+          const lbl = document.createElement("span");
+          lbl.textContent = `${user.name} · Logout`;
+          btn.append(av, lbl);
+        } else {
+          btn.className = "btn-auth";
+          btn.textContent = "Sign In";
+        }
+      }
+
+      function setAuthMode(signupMode) {
+        isSignup = signupMode;
+        $("mode-login-btn").classList.toggle("active", !isSignup);
+        $("mode-signup-btn").classList.toggle("active", isSignup);
+        $("auth-name").classList.toggle("hidden", !isSignup);
+        $("auth-modal-title").textContent = isSignup ? "Create fan account" : "Welcome back";
+        $("auth-modal-sub").textContent = isSignup
+          ? "Join the live stream to predict overs and chat."
+          : "Sign in to lock predictions and join Fan Chat.";
+        $("auth-submit-btn").textContent = isSignup ? "Create Account" : "Log In";
+        $("auth-pass").setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+        $("auth-error").textContent = "";
+      }
+
+      function openAuthModal() {
+        $("auth-error").textContent = "";
+        $("auth-modal").classList.remove("hidden");
+        const target = isSignup ? $("auth-name") : $("auth-email");
+        setTimeout(() => target.focus(), 20);
+      }
+
+      function closeAuthModal() {
+        $("auth-modal").classList.add("hidden");
+        $("auth-pass").value = "";
+        $("auth-pass").type = "password";
+        $("pw-toggle-btn").textContent = "SHOW";
+        $("auth-error").textContent = "";
+        $("auth-submit-btn").disabled = false;
+        submittingAuth = false;
+      }
+
+      async function handleAuthSubmit(e) {
+        e.preventDefault();
+        if (submittingAuth) return;
+
+        const name = $("auth-name").value.trim();
+        const email = $("auth-email").value.trim();
+        const password = $("auth-pass").value;
+        const errEl = $("auth-error");
+        const btn = $("auth-submit-btn");
+        errEl.textContent = "";
+
+        if (isSignup && !name) {
+          errEl.textContent = "Please enter your name.";
+          return;
+        }
+        if (!email || !password) {
+          errEl.textContent = "Please enter both email and password.";
+          return;
+        }
+
+        submittingAuth = true;
+        btn.disabled = true;
+        try {
+          const url = isSignup ? "/api/auth/signup" : "/api/auth/login";
+          const payload = isSignup ? { name, email, password } : { email, password };
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await safeJson(res);
+          if (!res.ok) throw new Error(data.detail || "Authentication failed");
+
+          token = data.token;
+          user = data.user;
+          try {
+            localStorage.setItem("kb_token", token);
+            localStorage.setItem("kb_user", JSON.stringify(user));
+          } catch {}
+          updateAuthUI();
+          closeAuthModal();
+          showToast(`Signed in as ${user.name}`);
+        } catch (err) {
+          errEl.textContent = err.message || "Could not reach server.";
+        } finally {
+          submittingAuth = false;
+          btn.disabled = false;
+        }
+      }
+
+      function switchMobileTab(tabName) {
+        document.querySelectorAll(".mobile-tab").forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        ["feed", "predict", "chat", "ask"].forEach((name) => {
+          $(`panel-${name}`).classList.toggle("active-mobile", name === tabName);
+        });
+        if (tabName === "predict") loadLeaderboard();
+        if (tabName === "chat") loadChat();
+      }
+
+      function updateScoreboardUI(sb) {
+        if (!sb) return;
+        currentInnings = Number(sb.innings) || currentInnings;
+        currentOver = Number.isFinite(sb.current_over) ? sb.current_over : currentOver;
+        const runs = sb.runs ?? 0;
+        const wickets = sb.wickets ?? 0;
+        const overs = sb.overs ?? "0.0";
+        const rr = typeof sb.run_rate === "number" ? sb.run_rate.toFixed(2) : "0.00";
+
+        $("score-main").textContent = `${runs}/${wickets}`;
+        $("overs-main").textContent = `(${overs} ov)`;
+        $("rr-main").textContent = rr;
+        $("innings-badge").textContent = `Innings ${currentInnings}`;
+        $("next-over-label").textContent = `Innings ${currentInnings} · Over ${currentOver + 2}`;
+        $("allout-badge").classList.toggle("hidden", wickets < 10);
+      }
+
+      function getOutcomeMeta(b) {
+        if (b.is_wicket) {
+          return { text: "W", pillClass: "wicket", badgeClass: "wicket", cardClass: "is-wicket" };
+        }
+        if (b.extra_type) {
+          return {
+            text: `${b.runs ?? 0}${String(b.extra_type)[0].toUpperCase()}`,
+            pillClass: "extra",
+            badgeClass: "extra",
+            cardClass: "",
+          };
+        }
+        if ((b.runs ?? 0) >= 6) {
+          return { text: "6", pillClass: "six", badgeClass: "six", cardClass: "is-six" };
+        }
+        if ((b.runs ?? 0) >= 4) {
+          return { text: "4", pillClass: "four", badgeClass: "four", cardClass: "is-four" };
+        }
+        return { text: String(b.runs ?? 0), pillClass: "", badgeClass: "", cardClass: "" };
+      }
+
+      function renderThisOverStrip() {
+        const strip = $("over-strip");
+        strip.innerHTML = "";
+        if (!allBalls.length) {
+          const ph = document.createElement("span");
+          ph.className = "over-placeholder";
+          ph.textContent = "Waiting...";
+          strip.appendChild(ph);
+          return;
+        }
+        const latest = allBalls[allBalls.length - 1];
+        const targetOver = latest.over;
+        const recent = [];
+        for (let i = allBalls.length - 1; i >= 0; i--) {
+          if (allBalls[i].over !== targetOver) break;
+          recent.push(allBalls[i]);
+          if (recent.length >= 10) break;
+        }
+        recent.reverse().forEach((b) => {
+          const meta = getOutcomeMeta(b);
+          const pill = document.createElement("span");
+          pill.className = `over-ball-pill${meta.pillClass ? " " + meta.pillClass : ""}`;
+          pill.textContent = meta.text;
+          pill.title = `${b.over}.${b.ball_in_over} · ${b.commentary || ""}`;
+          strip.appendChild(pill);
+        });
+      }
+
+      function passesFilter(b) {
+        if (activeFilter === "boundaries") return !b.is_wicket && (b.runs ?? 0) >= 4;
+        if (activeFilter === "wickets") return Boolean(b.is_wicket);
+        if (activeFilter === "extras") return Boolean(b.extra_type);
+        return true;
+      }
+
+      function createBallCard(b) {
+        const meta = getOutcomeMeta(b);
+        const card = document.createElement("article");
+        card.id = `ball-seq-${b.seq}`;
+        card.className = `ball-card${meta.cardClass ? " " + meta.cardClass : ""}${b._ai ? " has-ai" : ""}`;
+
+        const badge = document.createElement("div");
+        badge.className = `ball-badge${meta.badgeClass ? " " + meta.badgeClass : ""}`;
+        badge.textContent = meta.text;
+
+        const content = document.createElement("div");
+        content.className = "ball-content";
+
+        const metaRow = document.createElement("div");
+        metaRow.className = "ball-meta";
+
+        const matchup = document.createElement("span");
+        matchup.textContent = `Over ${b.over ?? 0}.${b.ball_in_over ?? 0} · ${b.bowler || "Bowler"} to ${b.batter || "Batter"}`;
+
+        const right = document.createElement("span");
+        right.className = "ball-meta-right";
+
+        const aiTag = document.createElement("span");
+        aiTag.className = "ai-pill";
+        aiTag.textContent = "AI";
+
+        const seqEl = document.createElement("span");
+        seqEl.textContent = `#${b.seq}`;
+
+        right.append(aiTag, seqEl);
+        metaRow.append(matchup, right);
+
+        const comm = document.createElement("p");
+        comm.className = "comm-text";
+        comm.textContent = b.commentary || "";
+
+        content.append(metaRow, comm);
+        card.append(badge, content);
+        return card;
+      }
+
+      function rebuildBallFeed() {
+        const feed = $("ball-feed");
+        feed.innerHTML = "";
+        const filtered = allBalls.filter(passesFilter);
+        $("feed-count").textContent = `${allBalls.length} ${allBalls.length === 1 ? "ball" : "balls"}`;
+
+        if (!filtered.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = allBalls.length
+            ? "No deliveries match this filter yet."
+            : "Waiting for live deliveries from WebSocket feed...";
+          feed.appendChild(empty);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (let i = filtered.length - 1; i >= 0; i--) {
+          frag.appendChild(createBallCard(filtered[i]));
+        }
+        feed.appendChild(frag);
+      }
+
+      function handleIncomingBall(b) {
+        if (!b || b.seq == null || renderedSeqs.has(b.seq)) return;
+        renderedSeqs.add(b.seq);
+        allBalls.push(b);
+
+        if (b.seq >= lastSeq) {
+          lastSeq = b.seq;
+          $("telemetry-seq").textContent = String(lastSeq);
+          $("hero-seq-pill").textContent = `Ball #${lastSeq}`;
+          updateScoreboardUI(b.scoreboard);
+          $("last-ball-banner").textContent = b.commentary || "Next delivery incoming...";
+          if (b.is_wicket) flashTicker("flash-wicket");
+          else if ((b.runs ?? 0) >= 4) flashTicker("flash-boundary");
+        }
+
+        $("feed-count").textContent = `${allBalls.length} ${allBalls.length === 1 ? "ball" : "balls"}`;
+        renderThisOverStrip();
+
+        if (passesFilter(b)) {
+          const feed = $("ball-feed");
+          const empty = feed.querySelector(".empty-state");
+          if (empty) empty.remove();
+          feed.prepend(createBallCard(b));
+        }
+      }
+
+      function handleCommentaryUpdate(msg) {
+        if (!msg || msg.seq == null) return;
+        const found = allBalls.find((item) => item.seq === msg.seq);
+        if (found) {
+          found.commentary = msg.commentary;
+          found._ai = true;
+        }
+        const card = $(`ball-seq-${msg.seq}`);
+        if (card) {
+          const commEl = card.querySelector(".comm-text");
+          if (commEl) commEl.textContent = msg.commentary;
+          card.classList.add("has-ai", "ai-flash");
+          setTimeout(() => card.classList.remove("ai-flash"), 1600);
+        }
+        if (msg.seq === lastSeq) {
+          $("last-ball-banner").textContent = msg.commentary;
+          flashTicker("flash-ai");
+        }
+      }
+
+      function appendChat(m) {
+        if (!m || (m.id != null && seenChatIds.has(m.id))) return;
+        if (m.id != null) seenChatIds.add(m.id);
+
+        const box = $("chat-messages");
+        const empty = box.querySelector(".empty-state");
+        if (empty) empty.remove();
+
+        const item = document.createElement("div");
+        item.className = "chat-item";
+
+        const av = document.createElement("div");
+        av.className = "chat-avatar";
+        av.style.background = getAvatarGradient(m.user_name);
+        av.textContent = getInitials(m.user_name);
+
+        const body = document.createElement("div");
+        body.className = "chat-body";
+
+        const meta = document.createElement("div");
+        meta.className = "chat-meta";
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "chat-name";
+        nameEl.textContent = m.user_name || "Fan";
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "chat-time";
+        timeEl.textContent = formatClock(m.created_at);
+
+        const textEl = document.createElement("p");
+        textEl.className = "chat-text";
+        textEl.textContent = m.text || "";
+
+        meta.append(nameEl, timeEl);
+        body.append(meta, textEl);
+        item.append(av, body);
+        box.appendChild(item);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      async function hydrateInitialMeta() {
+        try {
+          const res = await fetch("/api/matches");
+          const data = await safeJson(res);
+          const list = Array.isArray(data.matches) ? data.matches : [];
+          const demo = list.find((m) => m.id === MATCH_ID) || list[0];
+          if (demo) {
+            if (demo.title) {
+              $("match-title").textContent = demo.title;
+              $("telemetry-match").textContent = demo.title;
+            }
+            if (demo.scoreboard && lastSeq === 0) {
+              updateScoreboardUI(demo.scoreboard);
+            }
+          }
+        } catch {}
+      }
+
+      async function loadLeaderboard() {
+        const box = $("leaderboard-list");
+        try {
+          const res = await fetch(`/api/matches/${MATCH_ID}/leaderboard`);
+          const data = await safeJson(res);
+          if (!res.ok) throw new Error(data.detail || "Could not load leaderboard.");
+          const rows = Array.isArray(data.leaderboard) ? data.leaderboard : [];
+          box.innerHTML = "";
+          if (!rows.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.style.padding = "14px";
+            empty.textContent = "No predictions scored yet.";
+            box.appendChild(empty);
+            return;
+          }
+          rows.forEach((r) => {
+            const row = document.createElement("div");
+            row.className = "lb-row";
+
+            const left = document.createElement("div");
+            left.className = "lb-left";
+
+            const rank = document.createElement("span");
+            rank.className = `lb-rank${r.rank <= 3 ? ` r${r.rank}` : ""}`;
+            rank.textContent = `#${r.rank}`;
+
+            const name = document.createElement("span");
+            name.className = "lb-name";
+            name.textContent = r.name;
+
+            const pts = document.createElement("span");
+            pts.className = "lb-pts";
+            pts.textContent = `${r.points} pts`;
+
+            left.append(rank, name);
+            row.append(left, pts);
+            box.appendChild(row);
+          });
+        } catch {
+          box.innerHTML = "";
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.padding = "14px";
+          empty.textContent = "Could not load leaderboard right now.";
+          box.appendChild(empty);
+        }
+      }
+
+      async function loadChat() {
+        const box = $("chat-messages");
+        try {
+          const res = await fetch(`/api/matches/${MATCH_ID}/chat`);
+          const data = await safeJson(res);
+          if (!res.ok) return;
+          const msgs = Array.isArray(data.messages) ? data.messages : [];
+          if (!msgs.length && !seenChatIds.size) {
+            box.innerHTML = "";
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.textContent = "No messages yet. Start the cheer!";
+            box.appendChild(empty);
+            return;
+          }
+          msgs.forEach(appendChat);
+        } catch {}
+      }
+
+      async function submitPrediction(bucket) {
+        if (!token) {
+          openAuthModal();
+          return;
+        }
+        if (submittingPred) return;
+
+        const statusEl = $("pred-status");
+        const buttons = document.querySelectorAll(".pred-btn");
+        submittingPred = true;
+        buttons.forEach((b) => (b.disabled = true));
+        statusEl.className = "feedback-line";
+        statusEl.textContent = "Locking prediction...";
+
+        try {
+          const res = await fetch(`/api/matches/${MATCH_ID}/predictions`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              innings: currentInnings,
+              over: currentOver + 1,
+              bucket,
+            }),
+          });
+          const data = await safeJson(res);
+          if (!res.ok) {
+            statusEl.className = "feedback-line err";
+            statusEl.textContent = data.detail || "Could not lock prediction.";
+            if (res.status === 401) openAuthModal();
+          } else {
+            const msg = `Locked in ${bucket} runs for Over ${currentOver + 2}.`;
+            statusEl.className = "feedback-line ok";
+            statusEl.textContent = msg;
+            showToast(msg);
+          }
+        } catch {
+          statusEl.className = "feedback-line err";
+          statusEl.textContent = "Network error. Please try again.";
+        } finally {
+          submittingPred = false;
+          buttons.forEach((b) => (b.disabled = false));
+        }
+      }
+
+      async function sendChat(e) {
+        e.preventDefault();
+        if (!token) {
+          openAuthModal();
+          return;
+        }
+        if (sendingChat) return;
+
+        const input = $("chat-input");
+        const btn = $("chat-submit-btn");
+        const errEl = $("chat-error");
+        errEl.textContent = "";
+
+        const text = input.value.trim();
+        if (!text) return;
+
+        sendingChat = true;
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/api/matches/${MATCH_ID}/chat`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ text }),
+          });
+          const data = await safeJson(res);
+          if (!res.ok) {
+            errEl.textContent = data.detail || "Could not send message.";
+            if (res.status === 401) openAuthModal();
+          } else {
+            input.value = "";
+            if (data.message) appendChat(data.message);
+          }
+        } catch {
+          errEl.textContent = "Network error. Please try again.";
+        } finally {
+          sendingChat = false;
+          btn.disabled = false;
+        }
+      }
+
+      async function askMatch(questionOverride) {
+        if (askingMatch) return;
+        const input = $("ask-input");
+        const btn = $("ask-submit-btn");
+        const ansEl = $("ask-answer");
+
+        const question = (questionOverride ?? input.value).trim();
+        if (!question) return;
+        if (questionOverride != null) input.value = question;
+
+        askingMatch = true;
+        btn.disabled = true;
+        ansEl.textContent = "Analysing live match JSON...";
+        try {
+          const res = await fetch(`/api/matches/${MATCH_ID}/ask`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question }),
+          });
+          const data = await safeJson(res);
+          ansEl.textContent = data.answer || data.detail || "No answer available.";
+        } catch {
+          ansEl.textContent = "Network error. Please try again.";
+        } finally {
+          askingMatch = false;
+          btn.disabled = false;
+        }
+      }
+
+      function connectWS() {
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        const proto = location.protocol === "https:" ? "wss" : "ws";
+        const badge = $("ws-badge");
+        const badgeText = $("ws-badge-text");
+
+        ws = new WebSocket(`${proto}://${location.host}/ws?matchId=${MATCH_ID}&since=${lastSeq}`);
+        ws.onopen = () => {
+          badge.classList.add("live");
+          badgeText.textContent = "Live";
+        };
+        ws.onmessage = (ev) => {
+          let msg;
+          try {
+            msg = JSON.parse(ev.data);
+          } catch {
+            return;
+          }
+          if (msg.type === "ball") handleIncomingBall(msg);
+          else if (msg.type === "commentary") handleCommentaryUpdate(msg);
+          else if (msg.type === "chat") appendChat(msg);
+        };
+        ws.onclose = () => {
+          badge.classList.remove("live");
+          badgeText.textContent = "Reconnecting";
+          reconnectTimer = setTimeout(connectWS, 1500);
+        };
+      }
+
+      /* Wire events */
+      $("auth-btn").addEventListener("click", () => {
+        if (user) {
           token = "";
           user = null;
-          localStorage.removeItem("kb_token");
-          localStorage.removeItem("kb_user");
+          try {
+            localStorage.removeItem("kb_token");
+            localStorage.removeItem("kb_user");
+          } catch {}
           updateAuthUI();
-        };
-      } else {
-        btn.textContent = "Login";
-        btn.onclick = openAuthModal;
-      }
-    }
-
-    function openAuthModal() {
-      document.getElementById("auth-error").textContent = "";
-      document.getElementById("auth-modal").classList.remove("hidden");
-      const focusEl = document.getElementById(isSignup ? "auth-name" : "auth-email");
-      if (focusEl) focusEl.focus();
-    }
-
-    function closeAuthModal() {
-      document.getElementById("auth-modal").classList.add("hidden");
-      document.getElementById("auth-pass").value = "";
-      document.getElementById("auth-error").textContent = "";
-      document.getElementById("auth-submit-btn").disabled = false;
-      submittingAuth = false;
-    }
-
-    function toggleAuthMode() {
-      isSignup = !isSignup;
-      document.getElementById("auth-name").classList.toggle("hidden", !isSignup);
-      document.getElementById("auth-modal-title").textContent = isSignup ? "Create Fan Account" : "Log in to Krikbuzz Live";
-      document.getElementById("auth-toggle").textContent = isSignup ? "Already have an account? Log in" : "Need an account? Sign up";
-      document.getElementById("auth-pass").setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
-      document.getElementById("auth-error").textContent = "";
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !document.getElementById("auth-modal").classList.contains("hidden")) {
-        closeAuthModal();
-      }
-    });
-
-    async function submitAuth(e) {
-      if (e) e.preventDefault();
-      if (submittingAuth) return;
-
-      const email = document.getElementById("auth-email").value.trim();
-      const password = document.getElementById("auth-pass").value;
-      const name = document.getElementById("auth-name").value.trim();
-      const errEl = document.getElementById("auth-error");
-      const submitBtn = document.getElementById("auth-submit-btn");
-      errEl.textContent = "";
-
-      if (isSignup && !name) {
-        errEl.textContent = "Please enter your name.";
-        return;
-      }
-      if (!email || !password) {
-        errEl.textContent = "Please enter your email and password.";
-        return;
-      }
-
-      const url = isSignup ? "/api/auth/signup" : "/api/auth/login";
-      const body = isSignup ? { email, password, name } : { email, password };
-      submittingAuth = true;
-      submitBtn.disabled = true;
-      try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        const data = await safeJson(res);
-        if (!res.ok) throw new Error(data.detail || "Auth failed");
-        token = data.token;
-        user = data.user;
-        localStorage.setItem("kb_token", token);
-        localStorage.setItem("kb_user", JSON.stringify(user));
-        updateAuthUI();
-        closeAuthModal();
-      } catch (err) {
-        errEl.textContent = err.message || "Could not connect to server.";
-      } finally {
-        submittingAuth = false;
-        submitBtn.disabled = false;
-      }
-    }
-
-    function switchTab(name) {
-      ["feed", "predict", "chat", "ask"].forEach(t => {
-        document.getElementById(`panel-${t}`).classList.toggle("hidden", t !== name);
-        const btn = document.getElementById(`tab-${t}`);
-        btn.setAttribute("aria-selected", t === name ? "true" : "false");
-        btn.className = t === name
-          ? "tab-btn py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white"
-          : "tab-btn py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white";
-      });
-      if (name === "predict") loadLeaderboard();
-      if (name === "chat") loadChat();
-    }
-
-    function renderBall(b) {
-      if (b.seq <= lastSeq) return;
-      lastSeq = b.seq;
-      const sb = b.scoreboard;
-      if (sb) {
-        currentInnings = sb.innings;
-        currentOver = sb.current_over;
-        document.getElementById("score-main").textContent = `${sb.runs}/${sb.wickets}`;
-        document.getElementById("overs-main").textContent = `(${sb.overs} ov)`;
-        document.getElementById("rr-main").textContent = typeof sb.run_rate === "number" ? sb.run_rate.toFixed(2) : "0.00";
-        document.getElementById("innings-badge").textContent = `Innings ${sb.innings}`;
-        document.getElementById("next-over-label").textContent = `Innings ${sb.innings} · Over ${sb.current_over + 2}`;
-      }
-      document.getElementById("last-ball-banner").textContent = b.commentary;
-
-      const feed = document.getElementById("ball-feed");
-      if (feed.querySelector("p.text-center")) feed.innerHTML = "";
-
-      const badgeColor = b.is_wicket ? "bg-rose-600" : b.runs >= 4 ? "bg-emerald-600" : "bg-slate-700";
-      const badgeText = b.is_wicket ? "W" : b.extra_type ? `${b.runs}${String(b.extra_type)[0].toUpperCase()}` : `${b.runs}`;
-
-      const card = document.createElement("div");
-      card.id = `ball-seq-${b.seq}`;
-      card.className = "flex items-start gap-3 bg-slate-900 border border-slate-800 rounded-xl p-3";
-
-      const badgeEl = document.createElement("div");
-      badgeEl.className = `shrink-0 w-9 h-9 rounded-full ${badgeColor} flex items-center justify-center font-bold text-sm text-white`;
-      badgeEl.textContent = badgeText;
-
-      const bodyEl = document.createElement("div");
-      bodyEl.className = "min-w-0 flex-1";
-
-      const metaEl = document.createElement("div");
-      metaEl.className = "flex justify-between text-xs text-slate-400 mb-0.5";
-
-      const playersEl = document.createElement("span");
-      playersEl.textContent = `Over ${b.over}.${b.ball_in_over} · ${b.bowler} to ${b.batter}`;
-
-      const seqEl = document.createElement("span");
-      seqEl.textContent = `#${b.seq}`;
-
-      const commEl = document.createElement("p");
-      commEl.className = "comm-text text-sm text-slate-200";
-      commEl.textContent = b.commentary;
-
-      metaEl.append(playersEl, seqEl);
-      bodyEl.append(metaEl, commEl);
-      card.append(badgeEl, bodyEl);
-      feed.prepend(card);
-    }
-
-    function appendChat(m) {
-      if (m.id != null && document.getElementById(`chat-msg-${m.id}`)) return;
-      const box = document.getElementById("chat-messages");
-      if (box.querySelector("p.text-center")) box.innerHTML = "";
-      const div = document.createElement("div");
-      if (m.id != null) div.id = `chat-msg-${m.id}`;
-      div.className = "bg-slate-950 border border-slate-800 rounded-xl px-3 py-2";
-      const nameEl = document.createElement("span");
-      nameEl.className = "font-semibold text-emerald-400 mr-2";
-      nameEl.textContent = `${m.user_name}:`;
-      const textEl = document.createElement("span");
-      textEl.textContent = m.text;
-      div.append(nameEl, textEl);
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function connectWS() {
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-        reconnectTimer = null;
-      }
-      const proto = location.protocol === "https:" ? "wss" : "ws";
-      const badge = document.getElementById("ws-badge");
-      ws = new WebSocket(`${proto}://${location.host}/ws?matchId=${MATCH_ID}&since=${lastSeq}`);
-      ws.onopen = () => {
-        badge.textContent = "Live";
-        badge.className = "px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-300";
-      };
-      ws.onmessage = (ev) => {
-        let msg;
-        try {
-          msg = JSON.parse(ev.data);
-        } catch {
-          return;
-        }
-        if (msg.type === "ball") renderBall(msg);
-        else if (msg.type === "commentary") {
-          const el = document.querySelector(`#ball-seq-${msg.seq} .comm-text`);
-          if (el) el.textContent = msg.commentary;
-          if (msg.seq === lastSeq) document.getElementById("last-ball-banner").textContent = msg.commentary;
-        } else if (msg.type === "chat") appendChat(msg);
-      };
-      ws.onclose = () => {
-        badge.textContent = "Reconnecting...";
-        badge.className = "px-2 py-1 rounded-full bg-amber-500/20 text-amber-300";
-        reconnectTimer = setTimeout(connectWS, 1500);
-      };
-    }
-
-    async function submitPrediction(bucket) {
-      const statusEl = document.getElementById("pred-status");
-      if (!token) { openAuthModal(); return; }
-      statusEl.textContent = "Submitting...";
-      statusEl.className = "text-xs text-slate-400";
-      try {
-        const res = await fetch(`/api/matches/${MATCH_ID}/predictions`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ innings: currentInnings, over: currentOver + 1, bucket }),
-        });
-        const data = await safeJson(res);
-        statusEl.textContent = res.ok ? `Locked in ${bucket} for Over ${currentOver + 2}!` : (data.detail || "Failed");
-        statusEl.className = res.ok ? "text-xs text-emerald-400" : "text-xs text-rose-400";
-      } catch {
-        statusEl.textContent = "Network error. Please try again.";
-        statusEl.className = "text-xs text-rose-400";
-      }
-    }
-
-    async function loadLeaderboard() {
-      const box = document.getElementById("leaderboard-list");
-      try {
-        const res = await fetch(`/api/matches/${MATCH_ID}/leaderboard`);
-        const data = await safeJson(res);
-        if (!res.ok) {
-          box.textContent = data.detail || "Could not load leaderboard.";
-          return;
-        }
-        const rows = Array.isArray(data.leaderboard) ? data.leaderboard : [];
-        if (!rows.length) {
-          box.textContent = "No predictions scored yet.";
-          return;
-        }
-        box.innerHTML = "";
-        rows.forEach((r) => {
-          const rowEl = document.createElement("div");
-          rowEl.className = "flex justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800";
-
-          const leftEl = document.createElement("span");
-          leftEl.textContent = `#${r.rank} `;
-          const nameEl = document.createElement("strong");
-          nameEl.className = "text-white";
-          nameEl.textContent = r.name;
-          leftEl.appendChild(nameEl);
-
-          const ptsEl = document.createElement("span");
-          ptsEl.className = "text-emerald-400 font-bold";
-          ptsEl.textContent = `${r.points} pts`;
-
-          rowEl.append(leftEl, ptsEl);
-          box.appendChild(rowEl);
-        });
-      } catch {
-        box.textContent = "Could not load leaderboard right now.";
-      }
-    }
-
-    async function loadChat() {
-      const box = document.getElementById("chat-messages");
-      try {
-        const res = await fetch(`/api/matches/${MATCH_ID}/chat`);
-        const data = await safeJson(res);
-        if (!res.ok) return;
-        const msgs = Array.isArray(data.messages) ? data.messages : [];
-        box.innerHTML = "";
-        if (!msgs.length) {
-          box.innerHTML = '<p class="text-center text-slate-500 py-8">No messages yet. Start the cheer!</p>';
-          return;
-        }
-        msgs.forEach(appendChat);
-      } catch {
-        box.innerHTML = '<p class="text-center text-rose-400 py-8">Could not load chat messages.</p>';
-      }
-    }
-
-    async function sendChat(e) {
-      e.preventDefault();
-      if (!token) { openAuthModal(); return; }
-      if (sendingChat) return;
-
-      const input = document.getElementById("chat-input");
-      const errEl = document.getElementById("chat-error");
-      const submitBtn = document.getElementById("chat-submit-btn");
-      errEl.textContent = "";
-      const text = input.value.trim();
-      if (!text) return;
-
-      sendingChat = true;
-      submitBtn.disabled = true;
-      try {
-        const res = await fetch(`/api/matches/${MATCH_ID}/chat`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ text }),
-        });
-        const data = await safeJson(res);
-        if (!res.ok) {
-          errEl.textContent = data.detail || "Could not send message";
+          showToast("Signed out.");
         } else {
-          input.value = "";
-          if (data.message) appendChat(data.message);
+          openAuthModal();
         }
-      } catch {
-        errEl.textContent = "Network error. Please try again.";
-      } finally {
-        sendingChat = false;
-        submitBtn.disabled = false;
-      }
-    }
+      });
 
-    function quickAsk(q) {
-      if (askingMatch) return;
-      document.getElementById("ask-input").value = q;
-      askMatch(new Event("submit"));
-    }
+      $("auth-close-btn").addEventListener("click", closeAuthModal);
+      $("auth-modal").addEventListener("click", (e) => {
+        if (e.target === $("auth-modal")) closeAuthModal();
+      });
+      $("mode-login-btn").addEventListener("click", () => setAuthMode(false));
+      $("mode-signup-btn").addEventListener("click", () => setAuthMode(true));
+      $("auth-form").addEventListener("submit", handleAuthSubmit);
 
-    async function askMatch(e) {
-      e.preventDefault();
-      if (askingMatch) return;
+      $("pw-toggle-btn").addEventListener("click", () => {
+        const input = $("auth-pass");
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        $("pw-toggle-btn").textContent = show ? "HIDE" : "SHOW";
+      });
 
-      const input = document.getElementById("ask-input");
-      const ansEl = document.getElementById("ask-answer");
-      const submitBtn = document.getElementById("ask-submit-btn");
-      const question = input.value.trim();
-      if (!question) return;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !$("auth-modal").classList.contains("hidden")) {
+          closeAuthModal();
+        }
+      });
 
-      askingMatch = true;
-      submitBtn.disabled = true;
-      ansEl.textContent = "Thinking from live match data...";
-      try {
-        const res = await fetch(`/api/matches/${MATCH_ID}/ask`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question }),
+      document.querySelectorAll(".mobile-tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchMobileTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll(".filter-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          activeFilter = chip.dataset.filter;
+          document.querySelectorAll(".filter-chip").forEach((c) => {
+            c.classList.toggle("active", c === chip);
+          });
+          rebuildBallFeed();
         });
-        const data = await safeJson(res);
-        ansEl.textContent = data.answer || data.detail || "No answer available.";
-      } catch {
-        ansEl.textContent = "Network error. Please try again.";
-      } finally {
-        askingMatch = false;
-        submitBtn.disabled = false;
-      }
-    }
+      });
 
-    updateAuthUI();
-    connectWS();
+      document.querySelectorAll(".pred-btn").forEach((btn) => {
+        btn.addEventListener("click", () => submitPrediction(btn.dataset.bucket));
+      });
+
+      $("lb-refresh-btn").addEventListener("click", loadLeaderboard);
+      $("chat-form").addEventListener("submit", sendChat);
+
+      document.querySelectorAll(".quick-btn").forEach((btn) => {
+        btn.addEventListener("click", () => askMatch(btn.dataset.q));
+      });
+
+      $("ask-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        askMatch();
+      });
+
+      /* Boot */
+      updateAuthUI();
+      hydrateInitialMeta();
+      loadLeaderboard();
+      loadChat();
+      connectWS();
+    })();
   </script>
 </body>
 </html>
