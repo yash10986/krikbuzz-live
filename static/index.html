@@ -42,6 +42,35 @@
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
+    /* Additional Theme Presets (additive CSS variable overrides) */
+    [data-theme="oled"] {
+      --bg-base: #000000;
+      --bg-panel: rgba(10, 10, 12, 0.88);
+      --bg-panel-solid: #0a0a0d;
+      --bg-elevated: rgba(20, 20, 26, 0.92);
+      --bg-input: rgba(3, 3, 5, 0.96);
+      --border: rgba(161, 161, 170, 0.16);
+      --border-strong: rgba(161, 161, 170, 0.3);
+      --shadow-glass: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    [data-theme="contrast"] {
+      --bg-base: #070b12;
+      --bg-panel: rgba(14, 21, 34, 0.94);
+      --bg-panel-solid: #0e1522;
+      --bg-elevated: rgba(24, 34, 54, 0.98);
+      --bg-input: #050911;
+      --border: rgba(226, 232, 240, 0.28);
+      --border-strong: rgba(226, 232, 240, 0.48);
+      --text-primary: #ffffff;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --emerald: #34d399;
+      --cyan: #67e8f9;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+
     *, *::before, *::after {
       box-sizing: border-box;
     }
@@ -68,7 +97,14 @@
       background-attachment: fixed;
     }
 
-    button, input {
+    [data-theme="oled"] body {
+      background-image:
+        radial-gradient(ellipse 55% 35% at 12% -8%, rgba(16, 185, 129, 0.09), transparent 60%),
+        radial-gradient(ellipse 50% 35% at 90% 0%, rgba(34, 211, 238, 0.07), transparent 55%);
+      background-size: 100% 100%, 100% 100%;
+    }
+
+    button, input, select {
       font-family: inherit;
       color: inherit;
     }
@@ -77,7 +113,7 @@
       cursor: pointer;
     }
 
-    button:focus-visible, input:focus-visible {
+    button:focus-visible, input:focus-visible, select:focus-visible {
       outline: 2px solid var(--cyan);
       outline-offset: 2px;
     }
@@ -106,15 +142,15 @@
     .shell {
       max-width: 1320px;
       margin: 0 auto;
-      padding: 14px 14px 44px;
+      padding: 12px 12px 48px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     @media (min-width: 768px) {
       .shell {
-        padding: 18px 22px 48px;
+        padding: 18px 22px 52px;
         gap: 18px;
       }
     }
@@ -133,7 +169,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
       padding: 10px 14px;
       border-radius: 16px;
       position: sticky;
@@ -198,7 +235,7 @@
     .telemetry-strip {
       display: none;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       padding: 6px 12px;
       border-radius: 999px;
       background: rgba(6, 10, 20, 0.65);
@@ -209,7 +246,7 @@
       white-space: nowrap;
     }
 
-    @media (min-width: 860px) {
+    @media (min-width: 1060px) {
       .telemetry-strip {
         display: inline-flex;
       }
@@ -224,8 +261,85 @@
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
       flex-shrink: 0;
+      justify-content: flex-end;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(6, 10, 20, 0.62);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .tool-btn.active {
+      color: #6ee7b7;
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+    }
+
+    .tool-btn.admin {
+      color: #67e8f9;
+      border-color: var(--cyan-border);
+      background: var(--cyan-soft);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .tool-label {
+      display: none;
+    }
+
+    @media (min-width: 720px) {
+      .tool-label {
+        display: inline;
+      }
+    }
+
+    @media (max-width: 639px) {
+      .topbar-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .topbar-group-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .topbar-group-tools {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+    }
+
+    .topbar-group-tools,
+    .topbar-group-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .status-pill {
@@ -248,6 +362,12 @@
       border-color: var(--emerald-border);
       background: var(--emerald-soft);
       color: #6ee7b7;
+    }
+
+    .status-pill.fallback {
+      border-color: var(--cyan-border);
+      background: var(--cyan-soft);
+      color: #67e8f9;
     }
 
     .pulse-dot {
@@ -324,7 +444,7 @@
       z-index: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
 
     .hero-meta-row {
@@ -343,12 +463,29 @@
       flex-wrap: wrap;
     }
 
+    .hero-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .match-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       font-size: 12.5px;
       font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .match-select {
+      background: rgba(6, 10, 20, 0.85);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       color: var(--text-primary);
     }
 
@@ -463,9 +600,8 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .metric-value.cyan {
-      color: var(--cyan);
-    }
+    .metric-value.cyan { color: var(--cyan); }
+    .metric-value.amber { color: var(--amber); }
 
     .over-strip {
       display: flex;
@@ -520,6 +656,144 @@
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--text-muted);
+    }
+
+    /* Extra Hero Telemetry & Crease Strip */
+    .hero-telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (min-width: 720px) {
+      .hero-telemetry-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .mini-stat {
+      background: rgba(6, 10, 20, 0.48);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mini-stat-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .mini-stat-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-stat-val.cyan { color: var(--cyan); }
+    .mini-stat-val.emerald { color: var(--emerald); }
+    .mini-stat-val.amber { color: var(--amber); }
+
+    .crease-spark-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 820px) {
+      .crease-spark-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+      }
+    }
+
+    .crease-card {
+      background: rgba(6, 10, 20, 0.56);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .crease-info {
+      min-width: 0;
+    }
+
+    .crease-role {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .crease-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .crease-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .crease-figure {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--emerald);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .crease-figure.cyan { color: var(--cyan); }
+
+    .spark-card {
+      background: rgba(6, 10, 20, 0.56);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .spark-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .spark-svg {
+      width: 100%;
+      height: 36px;
+      display: block;
     }
 
     /* On-Air Commentary Ticker */
@@ -683,9 +957,10 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      position: relative;
     }
 
-    /* Ball Feed Filter Chips */
+    /* Ball Feed Filter Chips & Search */
     .filter-row {
       display: flex;
       align-items: center;
@@ -715,6 +990,51 @@
       color: #6ee7b7;
     }
 
+    .filter-chip.ai-chip.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan-border);
+      color: #67e8f9;
+    }
+
+    .feed-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feed-search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .feed-search-wrap .field {
+      width: 100%;
+      padding: 7px 32px 7px 11px;
+      font-size: 12.5px;
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 3px 6px;
+      border-radius: 6px;
+    }
+
+    .clear-search-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .feed-list-wrap {
+      position: relative;
+    }
+
     .ball-feed-list {
       display: flex;
       flex-direction: column;
@@ -726,8 +1046,51 @@
 
     @media (min-width: 1024px) {
       .ball-feed-list {
-        max-height: 760px;
+        max-height: 820px;
       }
+    }
+
+    .jump-pill {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--cyan-border);
+      background: rgba(11, 17, 30, 0.94);
+      color: #67e8f9;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    .jump-pill.top {
+      top: 10px;
+    }
+
+    .jump-pill.bottom {
+      bottom: 10px;
+    }
+
+    .over-divider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.08), rgba(34, 211, 238, 0.06));
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .over-divider strong {
+      color: var(--text-primary);
     }
 
     .ball-card {
@@ -739,6 +1102,9 @@
       background: rgba(7, 11, 21, 0.72);
       border: 1px solid var(--border);
       transition: border-color 0.25s ease, transform 0.2s ease, background 0.25s ease;
+    }
+
+    .ball-card.is-fresh {
       animation: cardSlideIn 0.28s ease;
     }
 
@@ -955,12 +1321,16 @@
       transform: none;
     }
 
+    .ai-response-wrap {
+      position: relative;
+    }
+
     .ai-response-box {
       background: linear-gradient(180deg, rgba(6, 11, 22, 0.9), rgba(8, 18, 30, 0.78));
       border: 1px solid var(--border);
       border-left: 3px solid var(--cyan);
       border-radius: 12px;
-      padding: 12px 13px;
+      padding: 12px 58px 12px 13px;
       font-size: 13px;
       line-height: 1.5;
       color: #e2e8f0;
@@ -968,7 +1338,89 @@
       overflow-wrap: anywhere;
     }
 
+    .ai-copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-secondary);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .ai-copy-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--cyan-border);
+    }
+
+    .ai-history {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 170px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .ai-hist-item {
+      border: 1px solid var(--border);
+      background: rgba(6, 10, 20, 0.65);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .ai-hist-q {
+      color: #67e8f9;
+      font-weight: 600;
+    }
+
+    .ai-hist-a {
+      color: var(--text-secondary);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
     /* Predictions & Leaderboard */
+    .over-lock-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .over-lock-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .over-lock-segments {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+    }
+
+    .lock-seg {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      transition: background 0.2s ease;
+    }
+
+    .lock-seg.filled {
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+    }
+
     .pred-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -991,6 +1443,12 @@
       background: var(--emerald-soft);
       border-color: var(--emerald-border);
       transform: translateY(-1px);
+    }
+
+    .pred-btn.locked {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.2);
     }
 
     .pred-btn:disabled {
@@ -1062,7 +1520,8 @@
       border-color: var(--border-strong);
     }
 
-    .lb-list {
+    .lb-list,
+    .my-picks-list {
       display: flex;
       flex-direction: column;
       gap: 7px;
@@ -1120,7 +1579,24 @@
       flex-shrink: 0;
     }
 
+    .pick-status {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .pick-status.pending { background: var(--amber-soft); color: #fcd34d; }
+    .pick-status.hit { background: var(--emerald-soft); color: #6ee7b7; }
+    .pick-status.missed { background: var(--rose-soft); color: #fda4af; }
+
     /* Fan Chat Module */
+    .chat-list-wrap {
+      position: relative;
+    }
+
     .chat-list {
       display: flex;
       flex-direction: column;
@@ -1145,6 +1621,11 @@
       background: rgba(6, 10, 20, 0.72);
       border: 1px solid var(--border);
       animation: cardSlideIn 0.22s ease;
+    }
+
+    .chat-item.is-mention {
+      border-color: var(--cyan-border);
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.08), rgba(6, 10, 20, 0.72) 55%);
     }
 
     .chat-avatar {
@@ -1196,18 +1677,62 @@
       overflow-wrap: anywhere;
     }
 
-    /* Auth Modal */
+    .cheer-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .cheer-chip {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .cheer-chip:hover {
+      color: #6ee7b7;
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+    }
+
+    .chat-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 16px;
+    }
+
+    .rate-meter {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .rate-meter.warn {
+      color: #fcd34d;
+    }
+
+    /* Modals (Auth + Scorecard Drawer) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(2, 6, 14, 0.76);
+      background: rgba(2, 6, 14, 0.78);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
 
     .modal-backdrop.hidden {
@@ -1225,6 +1750,12 @@
       background: rgba(11, 17, 30, 0.96);
       border: 1px solid var(--border-strong);
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-card.wide {
+      max-width: 780px;
     }
 
     .modal-top {
@@ -1245,6 +1776,13 @@
       margin: 4px 0 0;
       font-size: 12.5px;
       color: var(--text-secondary);
+    }
+
+    .modal-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .close-btn {
@@ -1328,6 +1866,77 @@
       color: var(--text-primary);
     }
 
+    /* Scorecard Table Styles */
+    .sc-section-title {
+      margin: 0 0 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .sc-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(6, 10, 20, 0.72);
+    }
+
+    .sc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 440px;
+    }
+
+    .sc-table th,
+    .sc-table td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    }
+
+    .sc-table th {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      background: rgba(15, 23, 42, 0.65);
+    }
+
+    .sc-table th.num,
+    .sc-table td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sc-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .sc-status-notout { color: #6ee7b7; font-size: 11px; }
+    .sc-status-out { color: var(--text-muted); font-size: 11px; }
+
+    .fow-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .fow-chip {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--rose-soft);
+      border: 1px solid var(--rose-border);
+      color: #fda4af;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -1385,14 +1994,36 @@
         <span id="telemetry-match">IND vs AUS · T20</span>
         <span class="telemetry-sep"></span>
         <span>EVENTS: <strong id="telemetry-seq" style="color:#f1f5f9">0</strong></span>
+        <span class="telemetry-sep"></span>
+        <span>IST: <strong id="telemetry-clock" style="color:#67e8f9">--:--:--</strong></span>
       </div>
 
       <div class="topbar-actions">
-        <span id="ws-badge" class="status-pill" aria-live="polite">
-          <span class="pulse-dot"></span>
-          <span id="ws-badge-text">Syncing</span>
-        </span>
-        <button id="auth-btn" type="button" class="btn-auth">Sign In</button>
+        <div class="topbar-group-tools">
+          <button id="open-scorecard-btn" type="button" class="tool-btn" title="Open full scorecard &amp; CSV export">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>
+            <span class="tool-label">Scorecard</span>
+          </button>
+          <button id="sound-toggle-btn" type="button" class="tool-btn" title="Toggle boundary/wicket sound chimes (M)" aria-pressed="false">
+            <span id="sound-icon" aria-hidden="true">🔇</span>
+            <span class="tool-label" id="sound-label">Muted</span>
+          </button>
+          <button id="theme-toggle-btn" type="button" class="tool-btn" title="Switch visual contrast theme">
+            <span aria-hidden="true">◐</span>
+            <span class="tool-label" id="theme-label">Dark</span>
+          </button>
+          <button id="sim-next-btn" type="button" class="tool-btn admin hidden" title="Admin: simulate next delivery">
+            +Ball
+          </button>
+        </div>
+
+        <div class="topbar-group-right">
+          <span id="ws-badge" class="status-pill" aria-live="polite">
+            <span class="pulse-dot"></span>
+            <span id="ws-badge-text">Syncing</span>
+          </span>
+          <button id="auth-btn" type="button" class="btn-auth">Sign In</button>
+        </div>
       </div>
     </header>
 
@@ -1402,10 +2033,14 @@
         <div class="hero-meta-row">
           <div class="match-label-group">
             <span id="match-title" class="match-chip">IND vs AUS · T20 Live</span>
+            <select id="match-select" class="match-select hidden" aria-label="Select match"></select>
             <span id="innings-badge" class="tag-pill innings">Innings 1</span>
             <span id="allout-badge" class="tag-pill allout hidden">All Out</span>
           </div>
-          <span id="hero-seq-pill" class="tag-pill">Ball #0</span>
+          <div class="hero-meta-right">
+            <button id="copy-score-btn" type="button" class="btn-ghost" title="Copy formatted live scoreline">Copy Score</button>
+            <span id="hero-seq-pill" class="tag-pill">Ball #0</span>
+          </div>
         </div>
 
         <div class="hero-main-grid">
@@ -1425,6 +2060,57 @@
                 <span class="over-placeholder">Waiting...</span>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Extra Telemetry Row -->
+        <div class="hero-telemetry-grid">
+          <div class="mini-stat">
+            <span class="mini-stat-label">Proj (20 ov)</span>
+            <span id="proj-main" class="mini-stat-val cyan">—</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">4s / 6s</span>
+            <span id="boundaries-main" class="mini-stat-val emerald">0 / 0</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Extras</span>
+            <span id="extras-main" class="mini-stat-val amber">0</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Dot Ball %</span>
+            <span id="dotpct-main" class="mini-stat-val">0%</span>
+          </div>
+        </div>
+
+        <!-- Active Crease Cards + Pure-SVG Momentum Sparkline -->
+        <div class="crease-spark-grid">
+          <div class="crease-card">
+            <div class="crease-info">
+              <div class="crease-role">Active Batter</div>
+              <div id="crease-batter-name" class="crease-name">—</div>
+              <div id="crease-batter-sub" class="crease-sub">4s: 0 · 6s: 0 · SR: 0.0</div>
+            </div>
+            <div id="crease-batter-stat" class="crease-figure">0 (0)</div>
+          </div>
+
+          <div class="crease-card">
+            <div class="crease-info">
+              <div class="crease-role">Active Bowler</div>
+              <div id="crease-bowler-name" class="crease-name">—</div>
+              <div id="crease-bowler-sub" class="crease-sub">0.0 ov · Econ: 0.00</div>
+            </div>
+            <div id="crease-bowler-stat" class="crease-figure cyan">0/0</div>
+          </div>
+
+          <div class="spark-card">
+            <div class="spark-head">
+              <span>Momentum · Runs / Over</span>
+              <span id="spark-best-over">Best: —</span>
+            </div>
+            <svg id="momentum-svg" class="spark-svg" viewBox="0 0 240 36" preserveAspectRatio="none" role="img" aria-label="Runs per over chart">
+              <text x="120" y="22" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="9">Awaiting overs...</text>
+            </svg>
           </div>
         </div>
 
@@ -1458,11 +2144,23 @@
             <button type="button" class="filter-chip" data-filter="boundaries">4s &amp; 6s</button>
             <button type="button" class="filter-chip" data-filter="wickets">Wickets</button>
             <button type="button" class="filter-chip" data-filter="extras">Extras</button>
+            <button type="button" class="filter-chip ai-chip" data-filter="ai">AI</button>
           </div>
         </div>
         <div class="module-body">
-          <div id="ball-feed" class="ball-feed-list scroll-area">
-            <div class="empty-state">Waiting for live deliveries from WebSocket feed...</div>
+          <div class="feed-toolbar">
+            <div class="feed-search-wrap">
+              <input id="feed-search" class="field" type="text" placeholder="Search player, shot, or over (/)..." aria-label="Search deliveries" />
+              <button id="feed-search-clear" type="button" class="clear-search-btn hidden" aria-label="Clear search">✕</button>
+            </div>
+            <span id="feed-match-info" class="tag-pill hidden">0 shown</span>
+          </div>
+
+          <div class="feed-list-wrap">
+            <button id="jump-latest-btn" type="button" class="jump-pill top hidden">↑ Latest Ball</button>
+            <div id="ball-feed" class="ball-feed-list scroll-area">
+              <div class="empty-state">Waiting for live deliveries from WebSocket feed...</div>
+            </div>
           </div>
         </div>
       </section>
@@ -1484,14 +2182,25 @@
               <button type="button" class="quick-btn" data-q="Who has the most wickets?">Top bowler?</button>
               <button type="button" class="quick-btn" data-q="What is the current run rate?">Run rate?</button>
               <button type="button" class="quick-btn" data-q="Who won the toss?">Toss check</button>
+              <button type="button" class="quick-btn" data-q="Summarize the last over.">Last over summary?</button>
+              <button type="button" class="quick-btn" data-q="Who has the best economy rate?">Best economy?</button>
+              <button type="button" class="quick-btn" data-q="How many boundaries have been hit?">Boundary count?</button>
             </div>
             <form id="ask-form" class="input-row">
               <input id="ask-input" class="field" type="text" maxlength="300" placeholder="Ask strictly about live match stats..." aria-label="Ask the match" />
               <button id="ask-submit-btn" type="submit" class="btn-primary cyan">Ask</button>
             </form>
-            <div id="ask-answer" class="ai-response-box">
-              Ask any live stat question — answers are strictly grounded in recorded match JSON.
+            <div class="ai-response-wrap">
+              <div id="ask-answer" class="ai-response-box">
+                Ask any live stat question — answers are strictly grounded in recorded match JSON.
+              </div>
+              <button id="copy-ask-btn" type="button" class="ai-copy-btn hidden" title="Copy latest answer">Copy</button>
             </div>
+            <div id="ask-history-head" class="lb-header-row hidden">
+              <span class="lb-label">Recent Q&amp;A Thread</span>
+              <button id="ask-clear-btn" type="button" class="btn-ghost">Clear</button>
+            </div>
+            <div id="ask-history" class="ai-history scroll-area hidden"></div>
           </div>
         </section>
 
@@ -1505,6 +2214,21 @@
             <span id="next-over-label" class="tag-pill">Innings 1 · Over 2</span>
           </div>
           <div class="module-body">
+            <div class="over-lock-wrap">
+              <div class="over-lock-meta">
+                <span id="over-lock-label">0 / 6 legal balls · 6 left to lock</span>
+                <span>NEXT OVER</span>
+              </div>
+              <div id="over-lock-segments" class="over-lock-segments" aria-hidden="true">
+                <span class="lock-seg"></span>
+                <span class="lock-seg"></span>
+                <span class="lock-seg"></span>
+                <span class="lock-seg"></span>
+                <span class="lock-seg"></span>
+                <span class="lock-seg"></span>
+              </div>
+            </div>
+
             <div class="pred-grid">
               <button type="button" class="pred-btn" data-bucket="0-5">
                 <span class="pred-range">0–5</span>
@@ -1520,6 +2244,16 @@
               </button>
             </div>
             <p id="pred-status" class="feedback-line"></p>
+
+            <div class="divider"></div>
+
+            <div class="lb-header-row">
+              <span class="lb-label">My Picks</span>
+              <span id="my-picks-count" class="tag-pill">0</span>
+            </div>
+            <div id="my-picks-list" class="my-picks-list scroll-area">
+              <div class="empty-state" style="padding:10px; font-size:12px;">Sign in and lock a pick to track hits here.</div>
+            </div>
 
             <div class="divider"></div>
 
@@ -1543,10 +2277,25 @@
             <span class="tag-pill">AI Moderated</span>
           </div>
           <div class="module-body">
-            <div id="chat-messages" class="chat-list scroll-area">
-              <div class="empty-state">No messages yet. Start the cheer!</div>
+            <div class="chat-list-wrap">
+              <div id="chat-messages" class="chat-list scroll-area">
+                <div class="empty-state">No messages yet. Start the cheer!</div>
+              </div>
+              <button id="chat-jump-btn" type="button" class="jump-pill bottom hidden">New messages ↓</button>
             </div>
-            <p id="chat-error" class="feedback-line err"></p>
+
+            <div class="cheer-row scroll-area" aria-label="Quick cheers">
+              <button type="button" class="cheer-chip" data-text="What a shot!">What a shot!</button>
+              <button type="button" class="cheer-chip" data-text="Great bowling!">Great bowling!</button>
+              <button type="button" class="cheer-chip" data-text="Wicket coming!">Wicket coming!</button>
+              <button type="button" class="cheer-chip" data-text="Huge six!">Huge six!</button>
+            </div>
+
+            <div class="chat-status-row">
+              <p id="chat-error" class="feedback-line err" style="flex:1;"></p>
+              <span id="chat-rate-meter" class="rate-meter">5/5 left · 10s window</span>
+            </div>
+
             <form id="chat-form" class="input-row">
               <input id="chat-input" class="field" type="text" maxlength="500" placeholder="Send a cheer (5 msgs / 10s)..." aria-label="Chat message" />
               <button id="chat-submit-btn" type="submit" class="btn-primary">Send</button>
@@ -1555,6 +2304,91 @@
         </section>
       </div>
     </main>
+  </div>
+
+  <!-- Scorecard & Export Modal Drawer -->
+  <div id="scorecard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sc-modal-title">
+    <div class="modal-card wide">
+      <div class="modal-top">
+        <div>
+          <h3 id="sc-modal-title" class="modal-title">Live Scorecard</h3>
+          <p id="sc-modal-sub" class="modal-sub">Calculated locally from streamed ball-by-ball data.</p>
+        </div>
+        <div class="modal-top-actions">
+          <button id="export-csv-btn" type="button" class="btn-primary" style="padding:7px 12px; font-size:12px;">Export CSV</button>
+          <button id="sc-close-btn" type="button" class="close-btn" aria-label="Close scorecard">✕</button>
+        </div>
+      </div>
+
+      <div class="hero-telemetry-grid">
+        <div class="mini-stat">
+          <span class="mini-stat-label">Fours</span>
+          <span id="sc-fours" class="mini-stat-val emerald">0</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Sixes</span>
+          <span id="sc-sixes" class="mini-stat-val cyan">0</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Extras</span>
+          <span id="sc-extras" class="mini-stat-val amber">0</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Dot %</span>
+          <span id="sc-dots" class="mini-stat-val">0%</span>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="sc-section-title">Batting</h4>
+        <div class="sc-table-wrap scroll-area">
+          <table class="sc-table">
+            <thead>
+              <tr>
+                <th>Batter</th>
+                <th>Status</th>
+                <th class="num">R</th>
+                <th class="num">B</th>
+                <th class="num">4s</th>
+                <th class="num">6s</th>
+                <th class="num">SR</th>
+              </tr>
+            </thead>
+            <tbody id="sc-batting-body">
+              <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:18px;">Waiting for deliveries...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="sc-section-title">Bowling</h4>
+        <div class="sc-table-wrap scroll-area">
+          <table class="sc-table">
+            <thead>
+              <tr>
+                <th>Bowler</th>
+                <th class="num">O</th>
+                <th class="num">R</th>
+                <th class="num">W</th>
+                <th class="num">Dots</th>
+                <th class="num">Econ</th>
+              </tr>
+            </thead>
+            <tbody id="sc-bowling-body">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:18px;">Waiting for deliveries...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="sc-section-title">Fall of Wickets</h4>
+        <div id="sc-fow-list" class="fow-wrap">
+          <span style="font-size:12px; color:var(--text-muted);">No wickets recorded yet.</span>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Auth Modal -->
@@ -1592,7 +2426,6 @@
 
   <script>
     (() => {
-      const MATCH_ID = "demo";
       const AVATAR_GRADIENTS = [
         "linear-gradient(135deg, #10b981, #34d399)",
         "linear-gradient(135deg, #06b6d4, #22d3ee)",
@@ -1601,31 +2434,62 @@
         "linear-gradient(135deg, #ec4899, #f9a8d4)",
         "linear-gradient(135deg, #14b8a6, #5eead4)",
       ];
+      const THEMES = [
+        { key: "dark", label: "Dark" },
+        { key: "oled", label: "OLED" },
+        { key: "contrast", label: "Contrast" },
+      ];
+      const CHAT_LIMIT = 5;
+      const CHAT_WINDOW_MS = 10000;
 
+      let matchId = "demo";
+      let matchTitle = "IND vs AUS · T20 Live";
       let lastSeq = 0;
       let currentInnings = 1;
       let currentOver = 0;
+      let lastLiveOver = -1;
       let activeFilter = "all";
+      let searchQuery = "";
       let isSignup = false;
       let ws = null;
+      let wsRetryDelay = 1500;
+      let wsOpenedAt = 0;
       let reconnectTimer = null;
+      let pollTimer = null;
       let tickerFlashTimer = null;
       let toastTimer = null;
+      let uiRafId = null;
+      let feedRafId = null;
+      let latestScoreboard = null;
+      let pendingLiveRefresh = false;
+      let audioCtx = null;
 
       let submittingAuth = false;
       let sendingChat = false;
       let askingMatch = false;
       let submittingPred = false;
+      let simulatingBall = false;
 
-      const allBalls = [];
-      const renderedSeqs = new Set();
-      const seenChatIds = new Set();
+      let allBalls = [];
+      let renderedSeqs = new Set();
+      let seenChatIds = new Set();
+      let sentChatTimestamps = [];
+      let askHistory = [];
+      let myPicks = [];
+      let unreadChat = false;
 
       let token = "";
       let user = null;
+      let soundOn = false;
+      let themeIndex = 0;
+
       try {
         token = localStorage.getItem("kb_token") || "";
         user = JSON.parse(localStorage.getItem("kb_user") || "null");
+        soundOn = localStorage.getItem("kb_sound") === "1";
+        const savedTheme = localStorage.getItem("kb_theme") || "dark";
+        const foundIdx = THEMES.findIndex((t) => t.key === savedTheme);
+        themeIndex = foundIdx >= 0 ? foundIdx : 0;
       } catch {
         token = "";
         user = null;
@@ -1667,11 +2531,126 @@
         return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length];
       }
 
+      // Convert naive UTC ISO timestamps from Python/SQLite into accurate IST
       function formatClock(iso) {
         if (!iso) return "";
-        const d = new Date(iso);
+        let raw = String(iso).trim();
+        if (raw && !raw.endsWith("Z") && !/[+-]\d{2}:\d{2}$/.test(raw)) {
+          raw += "Z";
+        }
+        const d = new Date(raw);
         if (Number.isNaN(d.getTime())) return "";
-        return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+        return d.toLocaleTimeString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        });
+      }
+
+      function startISTClock() {
+        const tick = () => {
+          const el = $("telemetry-clock");
+          if (el) {
+            el.textContent = new Date().toLocaleTimeString("en-IN", {
+              timeZone: "Asia/Kolkata",
+              hour12: false,
+            });
+          }
+        };
+        tick();
+        setInterval(tick, 1000);
+      }
+
+      /* Theme control */
+      function applyTheme() {
+        const theme = THEMES[themeIndex] || THEMES[0];
+        if (theme.key === "dark") {
+          document.documentElement.removeAttribute("data-theme");
+        } else {
+          document.documentElement.setAttribute("data-theme", theme.key);
+        }
+        $("theme-label").textContent = theme.label;
+        try {
+          localStorage.setItem("kb_theme", theme.key);
+        } catch {}
+      }
+
+      function cycleTheme() {
+        themeIndex = (themeIndex + 1) % THEMES.length;
+        applyTheme();
+        showToast(`Theme: ${THEMES[themeIndex].label}`);
+      }
+
+      /* Web Audio synthetic broadcast chimes (zero MP3 files) */
+      function updateSoundUI() {
+        $("sound-toggle-btn").classList.toggle("active", soundOn);
+        $("sound-toggle-btn").setAttribute("aria-pressed", soundOn ? "true" : "false");
+        $("sound-icon").textContent = soundOn ? "🔊" : "🔇";
+        $("sound-label").textContent = soundOn ? "Sound" : "Muted";
+      }
+
+      function ensureAudioCtx() {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return null;
+        if (!audioCtx) audioCtx = new AudioCtor();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function playOutcomeChime(b) {
+        if (!soundOn) return;
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+
+        const playTone = (freq, startOffset, dur, gainVal, type = "sine") => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime + startOffset);
+          gain.gain.exponentialRampToValueAtTime(gainVal, ctx.currentTime + startOffset + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + startOffset + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + startOffset);
+          osc.stop(ctx.currentTime + startOffset + dur + 0.02);
+        };
+
+        if (b.is_wicket) {
+          playTone(260, 0, 0.16, 0.09, "triangle");
+          playTone(165, 0.15, 0.24, 0.1, "triangle");
+        } else if ((b.runs ?? 0) >= 6 && !b.extra_type) {
+          playTone(523.25, 0, 0.11, 0.06);
+          playTone(659.25, 0.09, 0.11, 0.06);
+          playTone(783.99, 0.18, 0.22, 0.07);
+        } else if ((b.runs ?? 0) >= 4 && !b.extra_type) {
+          playTone(440, 0, 0.1, 0.05);
+          playTone(554.37, 0.09, 0.16, 0.055);
+        }
+      }
+
+      function toggleSound() {
+        soundOn = !soundOn;
+        if (soundOn) {
+          const ctx = ensureAudioCtx();
+          if (ctx) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.03, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
+            osc.frequency.value = 660;
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.09);
+          }
+        }
+        try {
+          localStorage.setItem("kb_sound", soundOn ? "1" : "0");
+        } catch {}
+        updateSoundUI();
+        showToast(soundOn ? "Chimes enabled (4, 6, W)." : "Chimes muted.");
       }
 
       function flashTicker(type) {
@@ -1684,6 +2663,174 @@
         }, 1600);
       }
 
+      /* Delivery classification helpers */
+      function isWide(b) {
+        return String(b.extra_type || "").toLowerCase() === "wide";
+      }
+
+      function isNoBall(b) {
+        const t = String(b.extra_type || "").toLowerCase();
+        return t === "noball" || t === "no_ball" || t === "nb";
+      }
+
+      function isLegalDelivery(b) {
+        if (typeof b.is_legal === "boolean") return b.is_legal;
+        return !isWide(b) && !isNoBall(b);
+      }
+
+      function getOutcomeMeta(b) {
+        if (b.is_wicket) {
+          return { text: "W", pillClass: "wicket", badgeClass: "wicket", cardClass: "is-wicket" };
+        }
+        if (b.extra_type) {
+          return {
+            text: `${b.runs ?? 0}${String(b.extra_type)[0].toUpperCase()}`,
+            pillClass: "extra",
+            badgeClass: "extra",
+            cardClass: "",
+          };
+        }
+        if ((b.runs ?? 0) >= 6) {
+          return { text: "6", pillClass: "six", badgeClass: "six", cardClass: "is-six" };
+        }
+        if ((b.runs ?? 0) >= 4) {
+          return { text: "4", pillClass: "four", badgeClass: "four", cardClass: "is-four" };
+        }
+        return { text: String(b.runs ?? 0), pillClass: "", badgeClass: "", cardClass: "" };
+      }
+
+      /* LocalStorage predictions tracker */
+      function picksKey() {
+        return `kb_picks_${matchId}_${user && user.id ? user.id : "guest"}`;
+      }
+
+      function loadMyPicks() {
+        if (!user || !user.id) {
+          myPicks = [];
+          return;
+        }
+        try {
+          const parsed = JSON.parse(localStorage.getItem(picksKey()) || "[]");
+          myPicks = Array.isArray(parsed) ? parsed : [];
+        } catch {
+          myPicks = [];
+        }
+      }
+
+      function saveMyPicks() {
+        if (!user || !user.id) return;
+        try {
+          localStorage.setItem(picksKey(), JSON.stringify(myPicks.slice(0, 15)));
+        } catch {}
+      }
+
+      function bucketFromRuns(runs) {
+        if (runs <= 5) return "0-5";
+        if (runs <= 10) return "6-10";
+        return "11+";
+      }
+
+      function getInningsBalls() {
+        return allBalls.filter((b) => b.innings == null || b.innings === currentInnings);
+      }
+
+      /* Full client-side match analytics */
+      function computeDerivedStats() {
+        const balls = getInningsBalls();
+        const batters = new Map();
+        const bowlers = new Map();
+        const overs = new Map();
+        const fow = [];
+
+        let totalRuns = 0;
+        let totalWickets = 0;
+        let totalFours = 0;
+        let totalSixes = 0;
+        let totalExtras = 0;
+        let legalBalls = 0;
+        let dotBalls = 0;
+
+        for (const b of balls) {
+          const runs = Number(b.runs) || 0;
+          const legal = isLegalDelivery(b);
+          const wide = isWide(b);
+          const ovKey = Number.isFinite(b.over) ? b.over : 0;
+          const batterName = b.batter || "Unknown";
+          const bowlerName = b.bowler || "Unknown";
+
+          totalRuns += runs;
+          if (b.extra_type) totalExtras += 1;
+          if (legal) legalBalls += 1;
+
+          if (b.is_wicket) {
+            totalWickets += 1;
+            fow.push({
+              score: `${totalRuns}/${totalWickets}`,
+              over: `${b.over ?? 0}.${b.ball_in_over ?? 0}`,
+              batter: batterName,
+              bowler: bowlerName,
+            });
+          } else if (!b.extra_type) {
+            if (runs === 0) dotBalls += 1;
+            else if (runs === 4) totalFours += 1;
+            else if (runs >= 6) totalSixes += 1;
+          }
+
+          if (!batters.has(batterName)) {
+            batters.set(batterName, { name: batterName, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, status: "not out" });
+          }
+          const bat = batters.get(batterName);
+          if (!b.extra_type) {
+            bat.runs += runs;
+            if (runs === 4) bat.fours += 1;
+            if (runs >= 6) bat.sixes += 1;
+          }
+          if (!wide) bat.balls += 1;
+          if (b.is_wicket) {
+            bat.out = true;
+            bat.status = `b ${bowlerName}`;
+          }
+
+          if (!bowlers.has(bowlerName)) {
+            bowlers.set(bowlerName, { name: bowlerName, runs: 0, legalBalls: 0, wickets: 0, dots: 0 });
+          }
+          const bw = bowlers.get(bowlerName);
+          bw.runs += runs;
+          if (legal) bw.legalBalls += 1;
+          if (b.is_wicket) bw.wickets += 1;
+          if (legal && runs === 0 && !b.extra_type) bw.dots += 1;
+
+          if (!overs.has(ovKey)) {
+            overs.set(ovKey, { over: ovKey, runs: 0, wickets: 0, legalBalls: 0 });
+          }
+          const ov = overs.get(ovKey);
+          ov.runs += runs;
+          if (b.is_wicket) ov.wickets += 1;
+          if (legal) ov.legalBalls += 1;
+        }
+
+        const oversArr = Array.from(overs.values()).sort((a, b) => a.over - b.over);
+        const bestOver = oversArr.reduce((acc, o) => (!acc || o.runs > acc.runs ? o : acc), null);
+        const dotPct = legalBalls > 0 ? Math.round((dotBalls / legalBalls) * 100) : 0;
+
+        return {
+          balls,
+          battersMap: batters,
+          bowlersMap: bowlers,
+          batters: Array.from(batters.values()).sort((a, b) => b.runs - a.runs),
+          bowlers: Array.from(bowlers.values()).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs),
+          oversMap: overs,
+          oversArr,
+          bestOver,
+          fow,
+          totalFours,
+          totalSixes,
+          totalExtras,
+          dotPct,
+        };
+      }
+
+      /* Auth & session helpers */
       function updateAuthUI() {
         const btn = $("auth-btn");
         btn.innerHTML = "";
@@ -1699,6 +2846,38 @@
           btn.className = "btn-auth";
           btn.textContent = "Sign In";
         }
+        $("sim-next-btn").classList.toggle("hidden", !(user && user.role === "admin"));
+        loadMyPicks();
+        renderMyPicks();
+        updatePredButtonHighlights();
+      }
+
+      async function verifySession() {
+        if (!token) return;
+        try {
+          const res = await fetch("/api/auth/me", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.status === 401) {
+            token = "";
+            user = null;
+            try {
+              localStorage.removeItem("kb_token");
+              localStorage.removeItem("kb_user");
+            } catch {}
+            updateAuthUI();
+            showToast("Session expired. Please sign in again.", true);
+          } else if (res.ok) {
+            const data = await safeJson(res);
+            if (data.user) {
+              user = data.user;
+              try {
+                localStorage.setItem("kb_user", JSON.stringify(user));
+              } catch {}
+              updateAuthUI();
+            }
+          }
+        } catch {}
       }
 
       function setAuthMode(signupMode) {
@@ -1795,60 +2974,44 @@
         if (tabName === "chat") loadChat();
       }
 
+      /* Scoreboard & derived rendering */
       function updateScoreboardUI(sb) {
         if (!sb) return;
+        latestScoreboard = sb;
         currentInnings = Number(sb.innings) || currentInnings;
         currentOver = Number.isFinite(sb.current_over) ? sb.current_over : currentOver;
         const runs = sb.runs ?? 0;
         const wickets = sb.wickets ?? 0;
         const overs = sb.overs ?? "0.0";
-        const rr = typeof sb.run_rate === "number" ? sb.run_rate.toFixed(2) : "0.00";
+        const rrNum = typeof sb.run_rate === "number" ? sb.run_rate : 0;
 
         $("score-main").textContent = `${runs}/${wickets}`;
         $("overs-main").textContent = `(${overs} ov)`;
-        $("rr-main").textContent = rr;
+        $("rr-main").textContent = rrNum.toFixed(2);
+        $("proj-main").textContent = wickets >= 10 ? "All Out" : rrNum > 0 ? String(Math.round(rrNum * 20)) : "—";
         $("innings-badge").textContent = `Innings ${currentInnings}`;
         $("next-over-label").textContent = `Innings ${currentInnings} · Over ${currentOver + 2}`;
         $("allout-badge").classList.toggle("hidden", wickets < 10);
+        document.title = `${runs}/${wickets} (${overs}) · Krikbuzz Live`;
+        updatePredButtonHighlights();
       }
 
-      function getOutcomeMeta(b) {
-        if (b.is_wicket) {
-          return { text: "W", pillClass: "wicket", badgeClass: "wicket", cardClass: "is-wicket" };
-        }
-        if (b.extra_type) {
-          return {
-            text: `${b.runs ?? 0}${String(b.extra_type)[0].toUpperCase()}`,
-            pillClass: "extra",
-            badgeClass: "extra",
-            cardClass: "",
-          };
-        }
-        if ((b.runs ?? 0) >= 6) {
-          return { text: "6", pillClass: "six", badgeClass: "six", cardClass: "is-six" };
-        }
-        if ((b.runs ?? 0) >= 4) {
-          return { text: "4", pillClass: "four", badgeClass: "four", cardClass: "is-four" };
-        }
-        return { text: String(b.runs ?? 0), pillClass: "", badgeClass: "", cardClass: "" };
-      }
-
-      function renderThisOverStrip() {
+      function renderThisOverStrip(balls) {
         const strip = $("over-strip");
         strip.innerHTML = "";
-        if (!allBalls.length) {
+        if (!balls.length) {
           const ph = document.createElement("span");
           ph.className = "over-placeholder";
           ph.textContent = "Waiting...";
           strip.appendChild(ph);
           return;
         }
-        const latest = allBalls[allBalls.length - 1];
+        const latest = balls[balls.length - 1];
         const targetOver = latest.over;
         const recent = [];
-        for (let i = allBalls.length - 1; i >= 0; i--) {
-          if (allBalls[i].over !== targetOver) break;
-          recent.push(allBalls[i]);
+        for (let i = balls.length - 1; i >= 0; i--) {
+          if (balls[i].over !== targetOver) break;
+          recent.push(balls[i]);
           if (recent.length >= 10) break;
         }
         recent.reverse().forEach((b) => {
@@ -1861,18 +3024,298 @@
         });
       }
 
+      function renderMomentumSVG(stats) {
+        const svg = $("momentum-svg");
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        svg.innerHTML = "";
+
+        if (!stats.oversArr.length) {
+          const t = document.createElementNS(SVG_NS, "text");
+          t.setAttribute("x", "120");
+          t.setAttribute("y", "22");
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("fill", "#64748b");
+          t.setAttribute("font-family", "JetBrains Mono, monospace");
+          t.setAttribute("font-size", "9");
+          t.textContent = "Awaiting overs...";
+          svg.appendChild(t);
+          $("spark-best-over").textContent = "Best: —";
+          return;
+        }
+
+        const recentOvers = stats.oversArr.slice(-16);
+        const maxRuns = Math.max(10, ...recentOvers.map((o) => o.runs));
+        const W = 240;
+        const H = 36;
+        const padX = 4;
+        const slot = (W - padX * 2) / recentOvers.length;
+        const barW = Math.max(5, Math.min(18, slot - 3));
+
+        const base = document.createElementNS(SVG_NS, "line");
+        base.setAttribute("x1", String(padX));
+        base.setAttribute("x2", String(W - padX));
+        base.setAttribute("y1", String(H - 2));
+        base.setAttribute("y2", String(H - 2));
+        base.setAttribute("stroke", "rgba(148,163,184,0.22)");
+        base.setAttribute("stroke-width", "1");
+        svg.appendChild(base);
+
+        recentOvers.forEach((ov, idx) => {
+          const x = padX + idx * slot + (slot - barW) / 2;
+          const barH = Math.max(3, Math.round((ov.runs / maxRuns) * (H - 12)));
+          const y = H - 2 - barH;
+          const rect = document.createElementNS(SVG_NS, "rect");
+          rect.setAttribute("x", x.toFixed(1));
+          rect.setAttribute("y", y.toFixed(1));
+          rect.setAttribute("width", barW.toFixed(1));
+          rect.setAttribute("height", String(barH));
+          rect.setAttribute("rx", "2");
+          rect.setAttribute("fill", ov.runs >= 12 ? "#22d3ee" : ov.runs >= 7 ? "#10b981" : "#475569");
+          const title = document.createElementNS(SVG_NS, "title");
+          title.textContent = `Over ${ov.over}: ${ov.runs} runs, ${ov.wickets} wkt`;
+          rect.appendChild(title);
+          svg.appendChild(rect);
+
+          if (ov.wickets > 0) {
+            const dot = document.createElementNS(SVG_NS, "circle");
+            dot.setAttribute("cx", (x + barW / 2).toFixed(1));
+            dot.setAttribute("cy", Math.max(3.5, y - 4).toFixed(1));
+            dot.setAttribute("r", "2.6");
+            dot.setAttribute("fill", "#f43f5e");
+            svg.appendChild(dot);
+          }
+        });
+
+        $("spark-best-over").textContent = stats.bestOver
+          ? `Best: ${stats.bestOver.runs} (Ov ${stats.bestOver.over})`
+          : "Best: —";
+      }
+
+      function renderOverLockBar(stats) {
+        const latest = stats.balls[stats.balls.length - 1];
+        let legalInOver = 0;
+        if (latest) {
+          const activeOv = stats.oversMap.get(latest.over);
+          legalInOver = activeOv ? Math.min(6, activeOv.legalBalls) : 0;
+        }
+        const left = Math.max(0, 6 - legalInOver);
+        $("over-lock-label").textContent = `${legalInOver} / 6 legal balls · ${left} left to lock`;
+        const segs = $("over-lock-segments").querySelectorAll(".lock-seg");
+        segs.forEach((seg, idx) => seg.classList.toggle("filled", idx < legalInOver));
+      }
+
+      function renderScorecardModal(stats) {
+        $("sc-fours").textContent = String(stats.totalFours);
+        $("sc-sixes").textContent = String(stats.totalSixes);
+        $("sc-extras").textContent = String(stats.totalExtras);
+        $("sc-dots").textContent = `${stats.dotPct}%`;
+        $("sc-modal-sub").textContent = `${matchTitle} · Innings ${currentInnings} (${$("score-main").textContent} ${$("overs-main").textContent})`;
+
+        const batBody = $("sc-batting-body");
+        batBody.innerHTML = "";
+        if (!stats.batters.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 7;
+          td.style.cssText = "text-align:center; color:var(--text-muted); padding:18px;";
+          td.textContent = "Waiting for deliveries...";
+          tr.appendChild(td);
+          batBody.appendChild(tr);
+        } else {
+          stats.batters.forEach((b) => {
+            const sr = b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : "0.0";
+            const tr = document.createElement("tr");
+            const tdName = document.createElement("td");
+            tdName.textContent = b.name;
+            tdName.style.fontWeight = "600";
+            const tdStatus = document.createElement("td");
+            tdStatus.textContent = b.status;
+            tdStatus.className = b.out ? "sc-status-out" : "sc-status-notout";
+            const nums = [b.runs, b.balls, b.fours, b.sixes, sr];
+            tr.append(tdName, tdStatus);
+            nums.forEach((val, idx) => {
+              const td = document.createElement("td");
+              td.className = "num";
+              td.textContent = String(val);
+              if (idx === 0) td.style.fontWeight = "700";
+              tr.appendChild(td);
+            });
+            batBody.appendChild(tr);
+          });
+        }
+
+        const bowlBody = $("sc-bowling-body");
+        bowlBody.innerHTML = "";
+        if (!stats.bowlers.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 6;
+          td.style.cssText = "text-align:center; color:var(--text-muted); padding:18px;";
+          td.textContent = "Waiting for deliveries...";
+          tr.appendChild(td);
+          bowlBody.appendChild(tr);
+        } else {
+          stats.bowlers.forEach((bw) => {
+            const ov = `${Math.floor(bw.legalBalls / 6)}.${bw.legalBalls % 6}`;
+            const econ = bw.legalBalls > 0 ? ((bw.runs / bw.legalBalls) * 6).toFixed(2) : "0.00";
+            const tr = document.createElement("tr");
+            const tdName = document.createElement("td");
+            tdName.textContent = bw.name;
+            tdName.style.fontWeight = "600";
+            tr.appendChild(tdName);
+            [ov, bw.runs, bw.wickets, bw.dots, econ].forEach((val, idx) => {
+              const td = document.createElement("td");
+              td.className = "num";
+              td.textContent = String(val);
+              if (idx === 2 && bw.wickets > 0) td.style.color = "#fda4af";
+              if (idx === 4) td.style.color = "#67e8f9";
+              tr.appendChild(td);
+            });
+            bowlBody.appendChild(tr);
+          });
+        }
+
+        const fowBox = $("sc-fow-list");
+        fowBox.innerHTML = "";
+        if (!stats.fow.length) {
+          const span = document.createElement("span");
+          span.style.cssText = "font-size:12px; color:var(--text-muted);";
+          span.textContent = "No wickets recorded yet.";
+          fowBox.appendChild(span);
+        } else {
+          stats.fow.forEach((f, idx) => {
+            const chip = document.createElement("span");
+            chip.className = "fow-chip";
+            chip.textContent = `${idx + 1}-${f.score} (${f.batter}, ${f.over})`;
+            fowBox.appendChild(chip);
+          });
+        }
+      }
+
+      function renderMyPicks(statsOpt) {
+        const box = $("my-picks-list");
+        $("my-picks-count").textContent = String(myPicks.length);
+        box.innerHTML = "";
+        if (!myPicks.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.cssText = "padding:10px; font-size:12px;";
+          empty.textContent = user
+            ? "No predictions locked yet for this match."
+            : "Sign in and lock a pick to track hits here.";
+          box.appendChild(empty);
+          return;
+        }
+        const stats = statsOpt || computeDerivedStats();
+        myPicks.forEach((p) => {
+          const row = document.createElement("div");
+          row.className = "lb-row";
+
+          const left = document.createElement("div");
+          left.className = "lb-left";
+          const lbl = document.createElement("span");
+          lbl.style.fontFamily = "var(--font-mono)";
+          lbl.style.fontSize = "11.5px";
+          lbl.textContent = `Inn ${p.innings} · Ov ${p.over + 1} (${p.bucket})`;
+          left.appendChild(lbl);
+
+          let statusTxt = "Pending";
+          let statusCls = "pending";
+          if (p.innings === currentInnings) {
+            const ovStats = stats.oversMap.get(p.over);
+            const completed = ovStats && (ovStats.legalBalls >= 6 || currentOver > p.over);
+            if (completed) {
+              const hit = bucketFromRuns(ovStats.runs) === p.bucket;
+              statusTxt = hit ? `Hit (${ovStats.runs})` : `Missed (${ovStats.runs})`;
+              statusCls = hit ? "hit" : "missed";
+            }
+          }
+
+          const badge = document.createElement("span");
+          badge.className = `pick-status ${statusCls}`;
+          badge.textContent = statusTxt;
+          row.append(left, badge);
+          box.appendChild(row);
+        });
+      }
+
+      function updatePredButtonHighlights() {
+        const targetOver = currentOver + 1;
+        const lockedPick = myPicks.find(
+          (p) => p.innings === currentInnings && p.over === targetOver
+        );
+        document.querySelectorAll(".pred-btn").forEach((btn) => {
+          btn.classList.toggle("locked", Boolean(lockedPick && btn.dataset.bucket === lockedPick.bucket));
+        });
+      }
+
+      function flushDerivedUI() {
+        const stats = computeDerivedStats();
+        $("boundaries-main").textContent = `${stats.totalFours} / ${stats.totalSixes}`;
+        $("extras-main").textContent = String(stats.totalExtras);
+        $("dotpct-main").textContent = `${stats.dotPct}%`;
+
+        const latest = stats.balls[stats.balls.length - 1];
+        if (latest) {
+          const bat = stats.battersMap.get(latest.batter || "Unknown");
+          const bw = stats.bowlersMap.get(latest.bowler || "Unknown");
+          $("crease-batter-name").textContent = latest.batter || "—";
+          if (bat) {
+            const sr = bat.balls > 0 ? ((bat.runs / bat.balls) * 100).toFixed(1) : "0.0";
+            $("crease-batter-stat").textContent = `${bat.runs} (${bat.balls})`;
+            $("crease-batter-sub").textContent = `4s: ${bat.fours} · 6s: ${bat.sixes} · SR: ${sr}`;
+          }
+          $("crease-bowler-name").textContent = latest.bowler || "—";
+          if (bw) {
+            const ov = `${Math.floor(bw.legalBalls / 6)}.${bw.legalBalls % 6}`;
+            const econ = bw.legalBalls > 0 ? ((bw.runs / bw.legalBalls) * 6).toFixed(2) : "0.00";
+            $("crease-bowler-stat").textContent = `${bw.wickets}/${bw.runs}`;
+            $("crease-bowler-sub").textContent = `${ov} ov · Econ: ${econ}`;
+          }
+        } else {
+          $("crease-batter-name").textContent = "—";
+          $("crease-batter-stat").textContent = "0 (0)";
+          $("crease-batter-sub").textContent = "4s: 0 · 6s: 0 · SR: 0.0";
+          $("crease-bowler-name").textContent = "—";
+          $("crease-bowler-stat").textContent = "0/0";
+          $("crease-bowler-sub").textContent = "0.0 ov · Econ: 0.00";
+        }
+
+        renderThisOverStrip(stats.balls);
+        renderMomentumSVG(stats);
+        renderOverLockBar(stats);
+        renderMyPicks(stats);
+        if (!$("scorecard-modal").classList.contains("hidden")) {
+          renderScorecardModal(stats);
+        }
+      }
+
+      function scheduleDerivedUI() {
+        if (uiRafId) return;
+        uiRafId = requestAnimationFrame(() => {
+          uiRafId = null;
+          flushDerivedUI();
+        });
+      }
+
+      /* Feed filtering & over-divider rendering */
       function passesFilter(b) {
-        if (activeFilter === "boundaries") return !b.is_wicket && (b.runs ?? 0) >= 4;
-        if (activeFilter === "wickets") return Boolean(b.is_wicket);
-        if (activeFilter === "extras") return Boolean(b.extra_type);
+        if (activeFilter === "boundaries" && (b.is_wicket || b.extra_type || (b.runs ?? 0) < 4)) return false;
+        if (activeFilter === "wickets" && !b.is_wicket) return false;
+        if (activeFilter === "extras" && !b.extra_type) return false;
+        if (activeFilter === "ai" && !b._ai) return false;
+        if (searchQuery) {
+          const hay = `${b.bowler || ""} ${b.batter || ""} ${b.commentary || ""} ${b.over ?? ""}.${b.ball_in_over ?? ""}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
         return true;
       }
 
-      function createBallCard(b) {
+      function createBallCard(b, isFresh = false) {
         const meta = getOutcomeMeta(b);
         const card = document.createElement("article");
         card.id = `ball-seq-${b.seq}`;
-        card.className = `ball-card${meta.cardClass ? " " + meta.cardClass : ""}${b._ai ? " has-ai" : ""}`;
+        card.className = `ball-card${meta.cardClass ? " " + meta.cardClass : ""}${b._ai ? " has-ai" : ""}${isFresh ? " is-fresh" : ""}`;
 
         const badge = document.createElement("div");
         badge.className = `ball-badge${meta.badgeClass ? " " + meta.badgeClass : ""}`;
@@ -1909,27 +3352,69 @@
         return card;
       }
 
-      function rebuildBallFeed() {
+      function rebuildBallFeed(freshSeq = null) {
         const feed = $("ball-feed");
+        const prevScrollTop = feed.scrollTop;
         feed.innerHTML = "";
         const filtered = allBalls.filter(passesFilter);
         $("feed-count").textContent = `${allBalls.length} ${allBalls.length === 1 ? "ball" : "balls"}`;
+
+        const filteringActive = activeFilter !== "all" || Boolean(searchQuery);
+        const matchInfo = $("feed-match-info");
+        matchInfo.classList.toggle("hidden", !filteringActive);
+        if (filteringActive) {
+          matchInfo.textContent = `${filtered.length} shown`;
+        }
 
         if (!filtered.length) {
           const empty = document.createElement("div");
           empty.className = "empty-state";
           empty.textContent = allBalls.length
-            ? "No deliveries match this filter yet."
+            ? "No deliveries match this filter or search."
             : "Waiting for live deliveries from WebSocket feed...";
           feed.appendChild(empty);
           return;
         }
 
+        const stats = filteringActive ? null : computeDerivedStats();
         const frag = document.createDocumentFragment();
+        const showDividers = !filteringActive && stats;
+
+        let lastOverSeen = null;
         for (let i = filtered.length - 1; i >= 0; i--) {
-          frag.appendChild(createBallCard(filtered[i]));
+          const b = filtered[i];
+          if (showDividers && lastOverSeen !== null && b.over !== lastOverSeen) {
+            const ovInfo = stats.oversMap.get(b.over);
+            if (ovInfo && (ovInfo.legalBalls >= 6 || b.over < lastOverSeen)) {
+              const div = document.createElement("div");
+              div.className = "over-divider";
+              const left = document.createElement("span");
+              const strong = document.createElement("strong");
+              strong.textContent = `Over ${b.over} Complete`;
+              left.appendChild(strong);
+              const right = document.createElement("span");
+              right.textContent = `${ovInfo.runs} ${ovInfo.runs === 1 ? "run" : "runs"} · ${ovInfo.wickets} ${ovInfo.wickets === 1 ? "wicket" : "wickets"}`;
+              div.append(left, right);
+              frag.appendChild(div);
+            }
+          }
+          frag.appendChild(createBallCard(b, b.seq === freshSeq));
+          lastOverSeen = b.over;
         }
+
         feed.appendChild(frag);
+        if (prevScrollTop > 120) {
+          feed.scrollTop = prevScrollTop;
+        }
+      }
+
+      function scheduleFeedSync(freshSeq = null) {
+        if (feedRafId) return;
+        feedRafId = requestAnimationFrame(() => {
+          feedRafId = null;
+          rebuildBallFeed(pendingLiveRefresh ? freshSeq : null);
+          pendingLiveRefresh = false;
+        });
       }
 
       function handleIncomingBall(b) {
@@ -1937,25 +3422,31 @@
         renderedSeqs.add(b.seq);
         allBalls.push(b);
 
+        const isLiveEvent = wsOpenedAt > 0 && Date.now() - wsOpenedAt > 2500;
         if (b.seq >= lastSeq) {
           lastSeq = b.seq;
           $("telemetry-seq").textContent = String(lastSeq);
           $("hero-seq-pill").textContent = `Ball #${lastSeq}`;
           updateScoreboardUI(b.scoreboard);
           $("last-ball-banner").textContent = b.commentary || "Next delivery incoming...";
-          if (b.is_wicket) flashTicker("flash-wicket");
-          else if ((b.runs ?? 0) >= 4) flashTicker("flash-boundary");
+
+          if (isLiveEvent) {
+            if (b.is_wicket) flashTicker("flash-wicket");
+            else if ((b.runs ?? 0) >= 4 && !b.extra_type) flashTicker("flash-boundary");
+            playOutcomeChime(b);
+          }
+
+          if (isLiveEvent && Number.isFinite(b.over) && lastLiveOver >= 0 && b.over > lastLiveOver) {
+            loadLeaderboard();
+          }
+          if (Number.isFinite(b.over) && b.over > lastLiveOver) {
+            lastLiveOver = b.over;
+          }
         }
 
-        $("feed-count").textContent = `${allBalls.length} ${allBalls.length === 1 ? "ball" : "balls"}`;
-        renderThisOverStrip();
-
-        if (passesFilter(b)) {
-          const feed = $("ball-feed");
-          const empty = feed.querySelector(".empty-state");
-          if (empty) empty.remove();
-          feed.prepend(createBallCard(b));
-        }
+        if (isLiveEvent) pendingLiveRefresh = true;
+        scheduleFeedSync(b.seq);
+        scheduleDerivedUI();
       }
 
       function handleCommentaryUpdate(msg) {
@@ -1978,16 +3469,34 @@
         }
       }
 
+      /* Chat rendering, mention highlight, smart scroll & rate-limit meter */
+      function isNearBottom(el) {
+        return el.scrollHeight - el.scrollTop - el.clientHeight < 64;
+      }
+
+      function isMentioningUser(text) {
+        if (!user || !user.name) return false;
+        const raw = String(text || "").toLowerCase();
+        const full = String(user.name).trim().toLowerCase();
+        const first = full.split(/\s+/)[0];
+        if (full && raw.includes(`@${full}`)) return true;
+        if (first && first.length >= 2 && new RegExp(`\\b@?${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(raw)) {
+          return raw.includes("@");
+        }
+        return false;
+      }
+
       function appendChat(m) {
         if (!m || (m.id != null && seenChatIds.has(m.id))) return;
         if (m.id != null) seenChatIds.add(m.id);
 
         const box = $("chat-messages");
+        const shouldAutoScroll = isNearBottom(box) || (user && m.user_id === user.id);
         const empty = box.querySelector(".empty-state");
         if (empty) empty.remove();
 
         const item = document.createElement("div");
-        item.className = "chat-item";
+        item.className = `chat-item${isMentioningUser(m.text) ? " is-mention" : ""}`;
 
         const av = document.createElement("div");
         av.className = "chat-avatar";
@@ -2016,31 +3525,124 @@
         body.append(meta, textEl);
         item.append(av, body);
         box.appendChild(item);
-        box.scrollTop = box.scrollHeight;
+
+        if (shouldAutoScroll) {
+          box.scrollTop = box.scrollHeight;
+          unreadChat = false;
+          $("chat-jump-btn").classList.add("hidden");
+        } else {
+          unreadChat = true;
+          $("chat-jump-btn").classList.remove("hidden");
+        }
       }
 
+      function updateRateMeter() {
+        const now = Date.now();
+        sentChatTimestamps = sentChatTimestamps.filter((ts) => now - ts < CHAT_WINDOW_MS);
+        const remaining = Math.max(0, CHAT_LIMIT - sentChatTimestamps.length);
+        const meter = $("chat-rate-meter");
+        if (sentChatTimestamps.length === 0) {
+          meter.textContent = `${CHAT_LIMIT}/${CHAT_LIMIT} left · 10s window`;
+          meter.classList.remove("warn");
+        } else {
+          const resetSec = Math.max(1, Math.ceil((CHAT_WINDOW_MS - (now - sentChatTimestamps[0])) / 1000));
+          meter.textContent = `${remaining}/${CHAT_LIMIT} left · resets ${resetSec}s`;
+          meter.classList.toggle("warn", remaining <= 1);
+        }
+      }
+
+      /* Ask AI thread */
+      function renderAskHistory() {
+        const head = $("ask-history-head");
+        const box = $("ask-history");
+        if (!askHistory.length) {
+          head.classList.add("hidden");
+          box.classList.add("hidden");
+          box.innerHTML = "";
+          return;
+        }
+        head.classList.remove("hidden");
+        box.classList.remove("hidden");
+        box.innerHTML = "";
+        askHistory.forEach((entry) => {
+          const item = document.createElement("div");
+          item.className = "ai-hist-item";
+          const qEl = document.createElement("div");
+          qEl.className = "ai-hist-q";
+          qEl.textContent = `Q: ${entry.q}`;
+          const aEl = document.createElement("div");
+          aEl.className = "ai-hist-a";
+          aEl.textContent = entry.a;
+          item.append(qEl, aEl);
+          box.appendChild(item);
+        });
+      }
+
+      /* Data fetching */
       async function hydrateInitialMeta() {
         try {
           const res = await fetch("/api/matches");
           const data = await safeJson(res);
           const list = Array.isArray(data.matches) ? data.matches : [];
-          const demo = list.find((m) => m.id === MATCH_ID) || list[0];
-          if (demo) {
-            if (demo.title) {
-              $("match-title").textContent = demo.title;
-              $("telemetry-match").textContent = demo.title;
-            }
-            if (demo.scoreboard && lastSeq === 0) {
-              updateScoreboardUI(demo.scoreboard);
+          if (!list.length) return;
+
+          const select = $("match-select");
+          if (list.length > 1) {
+            select.innerHTML = "";
+            list.forEach((m) => {
+              const opt = document.createElement("option");
+              opt.value = m.id;
+              opt.textContent = m.title || m.id;
+              if (m.id === matchId) opt.selected = true;
+              select.appendChild(opt);
+            });
+            select.classList.remove("hidden");
+          } else {
+            select.classList.add("hidden");
+          }
+
+          const current = list.find((m) => m.id === matchId) || list[0];
+          if (current) {
+            matchId = current.id;
+            matchTitle = current.title || matchTitle;
+            $("match-title").textContent = matchTitle;
+            $("telemetry-match").textContent = matchTitle;
+            if (current.scoreboard && lastSeq === 0) {
+              updateScoreboardUI(current.scoreboard);
             }
           }
         } catch {}
       }
 
+      function switchMatch(newMatchId) {
+        if (!newMatchId || newMatchId === matchId) return;
+        matchId = newMatchId;
+        lastSeq = 0;
+        lastLiveOver = -1;
+        allBalls = [];
+        renderedSeqs = new Set();
+        seenChatIds = new Set();
+        $("ball-feed").innerHTML = '<div class="empty-state">Loading selected match...</div>';
+        $("chat-messages").innerHTML = '<div class="empty-state">No messages yet. Start the cheer!</div>';
+        $("telemetry-seq").textContent = "0";
+        $("hero-seq-pill").textContent = "Ball #0";
+        loadMyPicks();
+        renderMyPicks();
+        hydrateInitialMeta();
+        loadLeaderboard();
+        loadChat();
+        if (ws) {
+          ws.onclose = null;
+          try { ws.close(); } catch {}
+        }
+        wsRetryDelay = 1500;
+        connectWS();
+      }
+
       async function loadLeaderboard() {
         const box = $("leaderboard-list");
         try {
-          const res = await fetch(`/api/matches/${MATCH_ID}/leaderboard`);
+          const res = await fetch(`/api/matches/${matchId}/leaderboard`);
           const data = await safeJson(res);
           if (!res.ok) throw new Error(data.detail || "Could not load leaderboard.");
           const rows = Array.isArray(data.leaderboard) ? data.leaderboard : [];
@@ -2089,7 +3691,7 @@
       async function loadChat() {
         const box = $("chat-messages");
         try {
-          const res = await fetch(`/api/matches/${MATCH_ID}/chat`);
+          const res = await fetch(`/api/matches/${matchId}/chat`);
           const data = await safeJson(res);
           if (!res.ok) return;
           const msgs = Array.isArray(data.messages) ? data.messages : [];
@@ -2105,6 +3707,78 @@
         } catch {}
       }
 
+      async function pollBallsFallback() {
+        if (ws && ws.readyState === WebSocket.OPEN) return;
+        try {
+          const res = await fetch(`/api/matches/${matchId}/balls?since=${lastSeq}`);
+          if (!res.ok) return;
+          const data = await safeJson(res);
+          const balls = Array.isArray(data.balls) ? data.balls : [];
+          if (balls.length) {
+            const badge = $("ws-badge");
+            badge.classList.remove("live");
+            badge.classList.add("fallback");
+            $("ws-badge-text").textContent = "HTTP Sync";
+            balls.forEach(handleIncomingBall);
+          }
+        } catch {}
+      }
+
+      function stopFallbackPolling() {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
+      function startFallbackPolling() {
+        if (pollTimer) return;
+        pollTimer = setInterval(pollBallsFallback, 4000);
+      }
+
+      function connectWS() {
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        const proto = location.protocol === "https:" ? "wss" : "ws";
+        const badge = $("ws-badge");
+        const badgeText = $("ws-badge-text");
+
+        ws = new WebSocket(`${proto}://${location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeq}`);
+        ws.onopen = () => {
+          wsOpenedAt = Date.now();
+          wsRetryDelay = 1500;
+          stopFallbackPolling();
+          badge.classList.remove("fallback");
+          badge.classList.add("live");
+          badgeText.textContent = "Live";
+        };
+        ws.onmessage = (ev) => {
+          let msg;
+          try {
+            msg = JSON.parse(ev.data);
+          } catch {
+            return;
+          }
+          if (msg.type === "ball") handleIncomingBall(msg);
+          else if (msg.type === "commentary") handleCommentaryUpdate(msg);
+          else if (msg.type === "chat") appendChat(msg);
+        };
+        ws.onclose = () => {
+          badge.classList.remove("live");
+          if (!pollTimer) {
+            badge.classList.remove("fallback");
+            badgeText.textContent = "Reconnecting";
+          }
+          startFallbackPolling();
+          const wait = wsRetryDelay;
+          wsRetryDelay = Math.min(10000, Math.round(wsRetryDelay * 1.8));
+          reconnectTimer = setTimeout(connectWS, wait);
+        };
+      }
+
+      /* Actions */
       async function submitPrediction(bucket) {
         if (!token) {
           openAuthModal();
@@ -2114,13 +3788,14 @@
 
         const statusEl = $("pred-status");
         const buttons = document.querySelectorAll(".pred-btn");
+        const targetOver = currentOver + 1;
         submittingPred = true;
         buttons.forEach((b) => (b.disabled = true));
         statusEl.className = "feedback-line";
         statusEl.textContent = "Locking prediction...";
 
         try {
-          const res = await fetch(`/api/matches/${MATCH_ID}/predictions`, {
+          const res = await fetch(`/api/matches/${matchId}/predictions`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -2128,7 +3803,7 @@
             },
             body: JSON.stringify({
               innings: currentInnings,
-              over: currentOver + 1,
+              over: targetOver,
               bucket,
             }),
           });
@@ -2138,9 +3813,13 @@
             statusEl.textContent = data.detail || "Could not lock prediction.";
             if (res.status === 401) openAuthModal();
           } else {
-            const msg = `Locked in ${bucket} runs for Over ${currentOver + 2}.`;
+            const msg = `Locked in ${bucket} runs for Over ${targetOver + 1}.`;
             statusEl.className = "feedback-line ok";
             statusEl.textContent = msg;
+            myPicks.unshift({ innings: currentInnings, over: targetOver, bucket });
+            saveMyPicks();
+            renderMyPicks();
+            updatePredButtonHighlights();
             showToast(msg);
           }
         } catch {
@@ -2171,7 +3850,7 @@
         sendingChat = true;
         btn.disabled = true;
         try {
-          const res = await fetch(`/api/matches/${MATCH_ID}/chat`, {
+          const res = await fetch(`/api/matches/${matchId}/chat`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -2185,6 +3864,8 @@
             if (res.status === 401) openAuthModal();
           } else {
             input.value = "";
+            sentChatTimestamps.push(Date.now());
+            updateRateMeter();
             if (data.message) appendChat(data.message);
           }
         } catch {
@@ -2208,14 +3889,20 @@
         askingMatch = true;
         btn.disabled = true;
         ansEl.textContent = "Analysing live match JSON...";
+        $("copy-ask-btn").classList.add("hidden");
         try {
-          const res = await fetch(`/api/matches/${MATCH_ID}/ask`, {
+          const res = await fetch(`/api/matches/${matchId}/ask`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question }),
           });
           const data = await safeJson(res);
-          ansEl.textContent = data.answer || data.detail || "No answer available.";
+          const answer = data.answer || data.detail || "No answer available.";
+          ansEl.textContent = answer;
+          $("copy-ask-btn").classList.remove("hidden");
+          askHistory.unshift({ q: question, a: answer });
+          askHistory = askHistory.slice(0, 12);
+          renderAskHistory();
         } catch {
           ansEl.textContent = "Network error. Please try again.";
         } finally {
@@ -2224,36 +3911,88 @@
         }
       }
 
-      function connectWS() {
-        if (reconnectTimer) {
-          clearTimeout(reconnectTimer);
-          reconnectTimer = null;
-        }
-        const proto = location.protocol === "https:" ? "wss" : "ws";
-        const badge = $("ws-badge");
-        const badgeText = $("ws-badge-text");
-
-        ws = new WebSocket(`${proto}://${location.host}/ws?matchId=${MATCH_ID}&since=${lastSeq}`);
-        ws.onopen = () => {
-          badge.classList.add("live");
-          badgeText.textContent = "Live";
-        };
-        ws.onmessage = (ev) => {
-          let msg;
-          try {
-            msg = JSON.parse(ev.data);
-          } catch {
-            return;
+      async function simulateNextBallAdmin() {
+        if (!token || !user || user.role !== "admin" || simulatingBall) return;
+        const btn = $("sim-next-btn");
+        simulatingBall = true;
+        btn.disabled = true;
+        try {
+          const res = await fetch(`/api/matches/${matchId}/simulate`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await safeJson(res);
+          if (!res.ok) {
+            showToast(data.detail || "Simulation failed.", true);
+          } else {
+            if (data.ball) handleIncomingBall(data.ball);
+            showToast("Simulated next delivery.");
           }
-          if (msg.type === "ball") handleIncomingBall(msg);
-          else if (msg.type === "commentary") handleCommentaryUpdate(msg);
-          else if (msg.type === "chat") appendChat(msg);
-        };
-        ws.onclose = () => {
-          badge.classList.remove("live");
-          badgeText.textContent = "Reconnecting";
-          reconnectTimer = setTimeout(connectWS, 1500);
-        };
+        } catch {
+          showToast("Network error during simulate.", true);
+        } finally {
+          simulatingBall = false;
+          btn.disabled = false;
+        }
+      }
+
+      function copyScoreSnapshot() {
+        const line = `${matchTitle} · ${$("score-main").textContent} ${$("overs-main").textContent} · CRR ${$("rr-main").textContent} · Innings ${currentInnings}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(line)
+            .then(() => showToast("Score copied to clipboard."))
+            .catch(() => showToast(line));
+        } else {
+          showToast(line);
+        }
+      }
+
+      function copyLatestAIAnswer() {
+        const text = $("ask-answer").textContent.trim();
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast("AI answer copied."))
+            .catch(() => showToast("Copy failed.", true));
+        }
+      }
+
+      function exportScorecardCSV() {
+        const stats = computeDerivedStats();
+        if (!stats.batters.length && !stats.bowlers.length) {
+          showToast("Wait for match deliveries before exporting.", true);
+          return;
+        }
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const lines = ["SECTION,PLAYER,STATUS,RUNS,BALLS_OR_OVERS,FOURS_OR_WICKETS,SIXES_OR_DOTS,SR_OR_ECON"];
+        stats.batters.forEach((b) => {
+          const sr = b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : "0.0";
+          lines.push(["BATTING", b.name, b.status, b.runs, b.balls, b.fours, b.sixes, sr].map(esc).join(","));
+        });
+        stats.bowlers.forEach((bw) => {
+          const ov = `${Math.floor(bw.legalBalls / 6)}.${bw.legalBalls % 6}`;
+          const econ = bw.legalBalls > 0 ? ((bw.runs / bw.legalBalls) * 6).toFixed(2) : "0.00";
+          lines.push(["BOWLING", bw.name, "", bw.runs, ov, bw.wickets, bw.dots, econ].map(esc).join(","));
+        });
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `krikbuzz-${matchId}-ball-${lastSeq}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Scorecard CSV exported.");
+      }
+
+      function openScorecardModal() {
+        renderScorecardModal(computeDerivedStats());
+        $("scorecard-modal").classList.remove("hidden");
+      }
+
+      function closeScorecardModal() {
+        $("scorecard-modal").classList.add("hidden");
       }
 
       /* Wire events */
@@ -2287,11 +4026,23 @@
         $("pw-toggle-btn").textContent = show ? "HIDE" : "SHOW";
       });
 
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !$("auth-modal").classList.contains("hidden")) {
-          closeAuthModal();
-        }
+      $("open-scorecard-btn").addEventListener("click", openScorecardModal);
+      $("sc-close-btn").addEventListener("click", closeScorecardModal);
+      $("scorecard-modal").addEventListener("click", (e) => {
+        if (e.target === $("scorecard-modal")) closeScorecardModal();
       });
+      $("export-csv-btn").addEventListener("click", exportScorecardCSV);
+
+      $("sound-toggle-btn").addEventListener("click", toggleSound);
+      $("theme-toggle-btn").addEventListener("click", cycleTheme);
+      $("sim-next-btn").addEventListener("click", simulateNextBallAdmin);
+      $("copy-score-btn").addEventListener("click", copyScoreSnapshot);
+      $("copy-ask-btn").addEventListener("click", copyLatestAIAnswer);
+      $("ask-clear-btn").addEventListener("click", () => {
+        askHistory = [];
+        renderAskHistory();
+      });
+      $("match-select").addEventListener("change", (e) => switchMatch(e.target.value));
 
       document.querySelectorAll(".mobile-tab").forEach((btn) => {
         btn.addEventListener("click", () => switchMobileTab(btn.dataset.tab));
@@ -2304,6 +4055,45 @@
             c.classList.toggle("active", c === chip);
           });
           rebuildBallFeed();
+        });
+      });
+
+      $("feed-search").addEventListener("input", (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        $("feed-search-clear").classList.toggle("hidden", !searchQuery);
+        rebuildBallFeed();
+      });
+      $("feed-search-clear").addEventListener("click", () => {
+        $("feed-search").value = "";
+        searchQuery = "";
+        $("feed-search-clear").classList.add("hidden");
+        rebuildBallFeed();
+      });
+
+      $("ball-feed").addEventListener("scroll", () => {
+        $("jump-latest-btn").classList.toggle("hidden", $("ball-feed").scrollTop < 180);
+      });
+      $("jump-latest-btn").addEventListener("click", () => {
+        $("ball-feed").scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      $("chat-messages").addEventListener("scroll", () => {
+        if (isNearBottom($("chat-messages"))) {
+          unreadChat = false;
+          $("chat-jump-btn").classList.add("hidden");
+        }
+      });
+      $("chat-jump-btn").addEventListener("click", () => {
+        const box = $("chat-messages");
+        box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+        unreadChat = false;
+        $("chat-jump-btn").classList.add("hidden");
+      });
+
+      document.querySelectorAll(".cheer-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          $("chat-input").value = chip.dataset.text || "";
+          $("chat-input").focus();
         });
       });
 
@@ -2323,8 +4113,30 @@
         askMatch();
       });
 
+      /* Keyboard shortcuts: / search, M mute, Esc close modals */
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (!$("auth-modal").classList.contains("hidden")) closeAuthModal();
+          if (!$("scorecard-modal").classList.contains("hidden")) closeScorecardModal();
+          return;
+        }
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === "/") {
+          e.preventDefault();
+          $("feed-search").focus();
+        } else if (e.key.toLowerCase() === "m") {
+          toggleSound();
+        }
+      });
+
       /* Boot */
+      applyTheme();
+      updateSoundUI();
       updateAuthUI();
+      startISTClock();
+      setInterval(updateRateMeter, 1000);
+      verifySession();
       hydrateInitialMeta();
       loadLeaderboard();
       loadChat();
