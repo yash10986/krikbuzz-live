@@ -2054,6 +2054,7 @@
             <span id="match-title" class="match-chip">IND vs AUS · T20 Live</span>
             <select id="match-select" class="match-select hidden" aria-label="Select match"></select>
             <span id="innings-badge" class="tag-pill innings">Innings 1</span>
+            <span id="toss-badge" class="tag-pill hidden"></span>
             <span id="allout-badge" class="tag-pill allout hidden">All Out</span>
           </div>
           <div class="hero-meta-right">
@@ -3114,6 +3115,19 @@
         subEl.textContent = `Need ${runsNeeded} (${ballsLeft}b) · T${target}`;
       }
 
+      /* Toss badge */
+      function updateTossBadge(winner, decision) {
+        const el = $("toss-badge");
+        if (!el) return;
+        if (winner && decision) {
+          el.textContent = `Toss: ${winner} (${decision})`;
+          el.classList.remove("hidden");
+        } else {
+          el.textContent = "";
+          el.classList.add("hidden");
+        }
+      }
+
       /* Scoreboard & derived rendering */
       function updateScoreboardUI(sb) {
         if (!sb) return;
@@ -3213,7 +3227,7 @@
           rect.setAttribute("rx", "2");
           rect.setAttribute("fill", ov.runs >= 12 ? "#22d3ee" : ov.runs >= 7 ? "#10b981" : "#475569");
           const title = document.createElementNS(SVG_NS, "title");
-          title.textContent = `Over ${ov.over}: ${ov.runs} runs, ${ov.wickets} wkt`;
+          title.textContent = `Over ${ov.over + 1}: ${ov.runs} runs, ${ov.wickets} wkt`;
           rect.appendChild(title);
           svg.appendChild(rect);
 
@@ -3228,7 +3242,7 @@
         });
 
         $("spark-best-over").textContent = stats.bestOver
-          ? `Best: ${stats.bestOver.runs} (Ov ${stats.bestOver.over})`
+          ? `Best: ${stats.bestOver.runs} (Ov ${stats.bestOver.over + 1})`
           : "Best: —";
       }
 
@@ -3531,7 +3545,7 @@
               div.className = "over-divider";
               const left = document.createElement("span");
               const strong = document.createElement("strong");
-              strong.textContent = `Over ${b.over} Complete`;
+              strong.textContent = `Over ${b.over + 1} Complete`;
               left.appendChild(strong);
               const right = document.createElement("span");
               right.textContent = `${ovInfo.runs} ${ovInfo.runs === 1 ? "run" : "runs"} · ${ovInfo.wickets} ${ovInfo.wickets === 1 ? "wicket" : "wickets"}`;
@@ -3558,7 +3572,7 @@
         });
       }
 
-      function handleMatchReset() {
+      function handleMatchReset(resetMsg) {
         lastSeq = 0;
         lastLiveOver = -1;
         currentInnings = 1;
@@ -3590,6 +3604,11 @@
         updatePredButtonHighlights();
         scheduleDerivedUI();
         loadLeaderboard();
+        if (resetMsg && resetMsg.toss_winner && resetMsg.toss_decision) {
+          updateTossBadge(resetMsg.toss_winner, resetMsg.toss_decision);
+        } else {
+          hydrateInitialMeta();
+        }
       }
 
       function handleIncomingBall(b) {
@@ -3784,6 +3803,7 @@
             matchTitle = current.title || matchTitle;
             $("match-title").textContent = matchTitle;
             $("telemetry-match").textContent = matchTitle;
+            updateTossBadge(current.toss_winner, current.toss_decision);
             if (current.scoreboard && lastSeq === 0) {
               updateScoreboardUI(current.scoreboard);
             }
@@ -3806,6 +3826,7 @@
         $("rrr-main").className = "metric-value muted";
         $("rrr-main").textContent = "—";
         $("rrr-sub").textContent = "Innings 1";
+        updateTossBadge(null, null);
         loadMyPicks();
         renderMyPicks();
         hydrateInitialMeta();
@@ -3944,7 +3965,7 @@
           if (msg.type === "ball") handleIncomingBall(msg);
           else if (msg.type === "commentary") handleCommentaryUpdate(msg);
           else if (msg.type === "chat") appendChat(msg);
-          else if (msg.type === "reset") handleMatchReset();
+          else if (msg.type === "reset") handleMatchReset(msg);
         };
         ws.onclose = () => {
           badge.classList.remove("live");

@@ -5,6 +5,7 @@ from fastapi import FastAPI, Depends, HTTPException, status, WebSocket, WebSocke
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from database import Base, engine, get_db, SessionLocal
@@ -21,6 +22,18 @@ from simulator import (
     simulate_next_ball,
     run_demo_simulator_loop,
 )
+
+
+def ensure_match_columns():
+    inspector = inspect(engine)
+    if "matches" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("matches")}
+    with engine.begin() as conn:
+        if "toss_winner" not in existing:
+            conn.execute(text("ALTER TABLE matches ADD COLUMN toss_winner VARCHAR"))
+        if "toss_decision" not in existing:
+            conn.execute(text("ALTER TABLE matches ADD COLUMN toss_decision VARCHAR"))
 
 
 def seed_initial_data():
@@ -43,6 +56,7 @@ def seed_initial_data():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    ensure_match_columns()
     seed_initial_data()
     sim_task = asyncio.create_task(run_demo_simulator_loop())
     try:
@@ -166,6 +180,8 @@ def list_matches(db: Session = Depends(get_db)):
             "team_b": m.team_b,
             "status": m.status,
             "current_innings": m.current_innings,
+            "toss_winner": m.toss_winner,
+            "toss_decision": m.toss_decision,
             "scoreboard": compute_scoreboard(db, m.id, m.current_innings),
         })
     return {"matches": result}
@@ -293,23 +309,23 @@ async def post_chat_message(
     if not match:
         raise HTTPException(status_code=404, detail="Match not found")
 
-    text = req.text.strip()
-    if not text:
+    text_msg = req.text.strip()
+    if not text_msg:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
-    if len(text) > 500:
+    if len(text_msg) > 500:
         raise HTTPException(status_code=400, detail="Message must be 500 characters or fewer")
 
     if not check_rate_limit(current_user.id):
         raise HTTPException(status_code=429, detail="Rate limit exceeded (max 5 messages per 10 seconds)")
 
-    if await is_abusive_message(text):
+    if await is_abusive_message(text_msg):
         raise HTTPException(status_code=422, detail="Message blocked by AI moderation")
 
     msg = ChatMessage(
         match_id=match_id,
         user_id=current_user.id,
         user_name=current_user.name,
-        text=text,
+        text=text_msg,
     )
     db.add(msg)
     db.commit()
@@ -340,13 +356,21 @@ async def ask_match(match_id: str, req: AskRequest, db: Session = Depends(get_db
     if len(question) > 300:
         raise HTTPException(status_code=400, detail="Question must be 300 characters or fewer")
 
+    # Fetch both innings so build_match_stats() can compute Innings 2 target & RRR.
     balls = (
         db.query(Ball)
-        .filter(Ball.match_id == match_id, Ball.innings == match.current_innings)
+        .filter(Ball.match_id == match_id)
         .order_by(Ball.seq.asc())
         .all()
     )
     stats = build_match_stats(balls)
+    stats["toss_winner"] = match.toss_winner
+    stats["toss_decision"] = match.toss_decision
+    stats["toss_summary"] = (
+        f"{match.toss_winner} won the toss and elected to {match.toss_decision} first."
+        if match.toss_winner and match.toss_decision
+        else None
+    )
     answer = await answer_match_question(question, stats)
     return {"answer": answer}
 

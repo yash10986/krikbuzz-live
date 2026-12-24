@@ -23,6 +23,8 @@ class Match(Base):
     team_b = Column(String, nullable=False)
     status = Column(String, default="live")
     current_innings = Column(Integer, default=1)
+    toss_winner = Column(String, nullable=True)
+    toss_decision = Column(String, nullable=True)
 
 
 class Ball(Base):

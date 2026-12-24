@@ -29,7 +29,7 @@ _OUT_OF_SCOPE_PATTERN = re.compile(
     r"\b("
     r"career|all[- ]time|head[- ]to[- ]head|last match|previous match|previous game|previous series|"
     r"world record|career record|all[- ]time record|history|historical|average|in the world|"
-    r"test match|test cricket|odi|ipl|world cup|toss|weather|rain|stadium|pitch|venue|umpire|referee"
+    r"test match|test cricket|odi|ipl|world cup|weather|rain|stadium|pitch|venue|umpire|referee"
     r")\b",
     re.IGNORECASE,
 )
@@ -74,6 +74,10 @@ def _plural(count: int, singular: str, plural: str | None = None) -> str:
 
 def _is_out_of_scope(question: str) -> bool:
     return bool(_OUT_OF_SCOPE_PATTERN.search(question or ""))
+
+
+def _is_toss_query(q: str) -> bool:
+    return bool(re.search(r"\btoss\b", q or "", re.IGNORECASE))
 
 
 def _is_last_over_query(q: str) -> bool:
@@ -124,6 +128,8 @@ def _has_direct_stat_data(question: str, stats: dict) -> bool:
     q = (question or "").lower()
     if _is_out_of_scope(q):
         return False
+    if _is_toss_query(q):
+        return bool(stats.get("toss_winner") and stats.get("toss_decision"))
     if "total_balls" in stats and stats["total_balls"] == 0:
         return True
     if "top scorer" in q or "most runs" in q:
@@ -153,6 +159,16 @@ def _local_match_answer(question: str, stats: dict) -> str:
     q = (question or "").lower()
     if _is_out_of_scope(q):
         return _REFUSAL_TEXT
+
+    if _is_toss_query(q):
+        summary = stats.get("toss_summary")
+        if summary:
+            return summary
+        winner = stats.get("toss_winner")
+        decision = stats.get("toss_decision")
+        if winner and decision:
+            return f"{winner} won the toss and elected to {decision} first."
+        return "Toss details are not recorded in the live match data."
 
     if "total_balls" in stats and stats["total_balls"] == 0:
         return "The match has just started — no balls have been bowled yet."
@@ -588,7 +604,7 @@ def build_match_stats(balls: list) -> dict:
 async def answer_match_question(question: str, stats: dict) -> str:
     if _is_out_of_scope(question):
         return _REFUSAL_TEXT
-    if "total_balls" in stats and stats["total_balls"] == 0:
+    if "total_balls" in stats and stats["total_balls"] == 0 and not _is_toss_query(question):
         return "The match has just started — no balls have been bowled yet."
     if not _client or time.monotonic() < _quota_backoff_until:
         return _local_match_answer(question, stats)
@@ -604,7 +620,8 @@ async def answer_match_question(question: str, stats: dict) -> str:
             "3. Keep the answer concise (1-2 sentences).\n"
             "4. If multiple players are tied for top scorer, most wickets, best economy, or highest strike rate, "
             "list all tied players and their value instead of refusing.\n"
-            "5. Field guide: use batter_runs/top_scorer for runs, bowler_wickets/top_bowler for wickets, "
+            "5. Field guide: use toss_winner/toss_decision/toss_summary for toss results, "
+            "batter_runs/top_scorer for runs, bowler_wickets/top_bowler for wickets, "
             "bowler_economy/bowler_overs/bowler_runs for economy rate, batter_strike_rates/batter_balls for strike rate, "
             "fours/sixes/total_boundaries for boundaries, extras/wides/noballs for extras, dot_balls/dot_ball_pct for dot balls, "
             "last_over/last_completed_over/current_over_summary for over summaries, and target/runs_needed/required_run_rate for chase info.\n"

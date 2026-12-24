@@ -41,6 +41,13 @@ INNINGS_BREAK_SECONDS = 10
 MATCH_RESET_SECONDS = 12
 
 
+def pick_toss(team_a: str, team_b: str) -> tuple[str, str]:
+    winner = random.choice([team_a, team_b])
+    # team_a always bats first in Innings 1, keeping the toss decision consistent.
+    decision = "bat" if winner == team_a else "bowl"
+    return winner, decision
+
+
 def is_innings_complete(board: dict) -> bool:
     target = board.get("target")
     chased = board.get("innings") == 2 and target is not None and board["runs"] >= target
@@ -50,6 +57,7 @@ def is_innings_complete(board: dict) -> bool:
 def ensure_demo_match(db: Session):
     match = db.query(Match).filter(Match.id == "demo").first()
     if not match:
+        toss_winner, toss_decision = pick_toss("IND", "AUS")
         match = Match(
             id="demo",
             title="IND vs AUS · T20 Live",
@@ -57,9 +65,18 @@ def ensure_demo_match(db: Session):
             team_b="AUS",
             status="live",
             current_innings=1,
+            toss_winner=toss_winner,
+            toss_decision=toss_decision,
         )
         db.add(match)
         db.commit()
+        db.refresh(match)
+    elif not match.toss_winner or not match.toss_decision:
+        toss_winner, toss_decision = pick_toss(match.team_a, match.team_b)
+        match.toss_winner = toss_winner
+        match.toss_decision = toss_decision
+        db.commit()
+        db.refresh(match)
     return match
 
 
@@ -164,11 +181,16 @@ async def _enrich_commentary_async(ball_id: int, match_id: str, ball_payload: di
 
 async def simulate_next_ball(match_id: str = "demo") -> dict:
     did_reset = False
+    reset_toss_winner = None
+    reset_toss_decision = None
     db = SessionLocal()
     try:
         match = db.query(Match).filter(Match.id == match_id).first()
         if not match:
             match = ensure_demo_match(db)
+        elif not match.toss_winner or not match.toss_decision:
+            match.toss_winner, match.toss_decision = pick_toss(match.team_a, match.team_b)
+            db.commit()
 
         innings = match.current_innings
         board = compute_scoreboard(db, match_id, innings)
@@ -181,6 +203,9 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
             else:
                 db.query(Ball).filter(Ball.match_id == match_id).delete()
                 match.current_innings = 1
+                match.toss_winner, match.toss_decision = pick_toss(match.team_a, match.team_b)
+                reset_toss_winner = match.toss_winner
+                reset_toss_decision = match.toss_decision
                 db.commit()
                 innings = 1
                 did_reset = True
@@ -236,6 +261,8 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
             "type": "reset",
             "match_id": match_id,
             "innings": 1,
+            "toss_winner": reset_toss_winner,
+            "toss_decision": reset_toss_decision,
         })
 
     await hub.broadcast_ball(match_id, payload)
