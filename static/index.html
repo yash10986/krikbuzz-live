@@ -3417,8 +3417,41 @@
         });
       }
 
+      function handleMatchReset() {
+        lastSeq = 0;
+        lastLiveOver = -1;
+        currentInnings = 1;
+        currentOver = 0;
+        allBalls = [];
+        renderedSeqs = new Set();
+        latestScoreboard = null;
+        pendingLiveRefresh = false;
+        $("telemetry-seq").textContent = "0";
+        $("hero-seq-pill").textContent = "Ball #0";
+        $("score-main").textContent = "0/0";
+        $("overs-main").textContent = "(0.0 ov)";
+        $("rr-main").textContent = "0.00";
+        $("proj-main").textContent = "—";
+        $("innings-badge").textContent = "Innings 1";
+        $("next-over-label").textContent = "Innings 1 · Over 2";
+        $("allout-badge").classList.add("hidden");
+        $("feed-count").textContent = "0 balls";
+        $("feed-match-info").classList.add("hidden");
+        $("jump-latest-btn").classList.add("hidden");
+        $("last-ball-banner").textContent = "New match starting...";
+        const feed = $("ball-feed");
+        feed.scrollTop = 0;
+        feed.innerHTML = '<div class="empty-state">New match starting...</div>';
+        document.title = "0/0 (0.0) · Krikbuzz Live";
+        updatePredButtonHighlights();
+        scheduleDerivedUI();
+        loadLeaderboard();
+      }
+
       function handleIncomingBall(b) {
-        if (!b || b.seq == null || renderedSeqs.has(b.seq)) return;
+        if (!b || b.seq == null) return;
+        if (b.seq < lastSeq && b.seq === 1) handleMatchReset();
+        if (renderedSeqs.has(b.seq)) return;
         renderedSeqs.add(b.seq);
         allBalls.push(b);
 
@@ -3764,6 +3797,7 @@
           if (msg.type === "ball") handleIncomingBall(msg);
           else if (msg.type === "commentary") handleCommentaryUpdate(msg);
           else if (msg.type === "chat") appendChat(msg);
+          else if (msg.type === "reset") handleMatchReset();
         };
         ws.onclose = () => {
           badge.classList.remove("live");

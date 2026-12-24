@@ -8,10 +8,16 @@ from ws_hub import hub
 from predictions import score_completed_over
 from ai_service import generate_ball_commentary
 
-BATTERS_A = ["R. Sharma", "V. Kohli", "S. Yadav", "H. Pandya", "R. Jadeja", "R. Pant"]
+BATTERS_A = [
+    "R. Sharma", "Y. Jaiswal", "V. Kohli", "S. Yadav", "R. Pant",
+    "H. Pandya", "R. Jadeja", "A. Patel", "J. Bumrah", "M. Siraj", "A. Singh",
+]
 BOWLERS_B = ["M. Starc", "P. Cummins", "J. Hazlewood", "A. Zampa", "G. Maxwell"]
 
-BATTERS_B = ["T. Head", "M. Marsh", "S. Smith", "G. Maxwell", "T. David", "M. Stoinis"]
+BATTERS_B = [
+    "T. Head", "M. Marsh", "S. Smith", "G. Maxwell", "J. Inglis",
+    "T. David", "M. Stoinis", "P. Cummins", "M. Starc", "A. Zampa", "J. Hazlewood",
+]
 BOWLERS_A = ["J. Bumrah", "M. Siraj", "A. Singh", "K. Yadav", "H. Pandya"]
 
 OUTCOMES = [
@@ -29,6 +35,14 @@ OUTCOMES = [
     (0, None, True, True, "caught"),
     (0, None, True, True, "bowled"),
 ]
+
+BALL_DELAY_SECONDS = 2.5
+INNINGS_BREAK_SECONDS = 10
+MATCH_RESET_SECONDS = 12
+
+
+def is_innings_complete(board: dict) -> bool:
+    return board["legal_balls"] >= 120 or board["wickets"] >= 10
 
 
 def ensure_demo_match(db: Session):
@@ -95,15 +109,21 @@ def serialize_ball(ball: Ball, scoreboard: dict) -> dict:
 
 async def _enrich_commentary_async(ball_id: int, match_id: str, ball_payload: dict):
     ai_line = await generate_ball_commentary(ball_payload)
-    if ai_line and ai_line != ball_payload["commentary"]:
-        db = SessionLocal()
-        try:
-            b = db.query(Ball).filter(Ball.id == ball_id).first()
-            if b:
-                b.commentary = ai_line
-                db.commit()
-        finally:
-            db.close()
+    if not ai_line or ai_line == ball_payload["commentary"]:
+        return
+
+    updated = False
+    db = SessionLocal()
+    try:
+        b = db.query(Ball).filter(Ball.id == ball_id).first()
+        if b:
+            b.commentary = ai_line
+            db.commit()
+            updated = True
+    finally:
+        db.close()
+
+    if updated:
         await hub.broadcast_event(match_id, {
             "type": "commentary",
             "seq": ball_payload["seq"],
@@ -112,6 +132,7 @@ async def _enrich_commentary_async(ball_id: int, match_id: str, ball_payload: di
 
 
 async def simulate_next_ball(match_id: str = "demo") -> dict:
+    did_reset = False
     db = SessionLocal()
     try:
         match = db.query(Match).filter(Match.id == match_id).first()
@@ -121,7 +142,7 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
         innings = match.current_innings
         board = compute_scoreboard(db, match_id, innings)
 
-        if board["legal_balls"] >= 120 or board["wickets"] >= 10:
+        if is_innings_complete(board):
             if innings == 1:
                 match.current_innings = 2
                 db.commit()
@@ -131,6 +152,7 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
                 match.current_innings = 1
                 db.commit()
                 innings = 1
+                did_reset = True
             board = compute_scoreboard(db, match_id, innings)
 
         max_seq = db.query(func.max(Ball.seq)).filter(Ball.match_id == match_id).scalar() or 0
@@ -138,7 +160,7 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
 
         runs, extra_type, is_legal, is_wicket, wicket_type = random.choice(OUTCOMES)
         over_num = board["legal_balls"] // 6
-        ball_in_over = (board["legal_balls"] % 6) + (1 if is_legal else 0)
+        ball_in_over = (board["legal_balls"] % 6) + 1
 
         batters = BATTERS_A if innings == 1 else BATTERS_B
         bowlers = BOWLERS_B if innings == 1 else BOWLERS_A
@@ -169,6 +191,7 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
         db.add(ball)
         db.commit()
         db.refresh(ball)
+        ball_id = ball.id
 
         updated_board = compute_scoreboard(db, match_id, innings)
         if is_legal and updated_board["legal_balls"] > 0 and updated_board["legal_balls"] % 6 == 0:
@@ -177,15 +200,26 @@ async def simulate_next_ball(match_id: str = "demo") -> dict:
     finally:
         db.close()
 
+    if did_reset:
+        await hub.broadcast_event(match_id, {
+            "type": "reset",
+            "match_id": match_id,
+            "innings": 1,
+        })
+
     await hub.broadcast_ball(match_id, payload)
-    asyncio.create_task(_enrich_commentary_async(ball.id, match_id, payload))
+    asyncio.create_task(_enrich_commentary_async(ball_id, match_id, payload))
     return payload
 
 
 async def run_demo_simulator_loop():
     while True:
+        delay = BALL_DELAY_SECONDS
         try:
-            await simulate_next_ball("demo")
+            payload = await simulate_next_ball("demo")
+            sb = payload.get("scoreboard") or {}
+            if is_innings_complete(sb):
+                delay = INNINGS_BREAK_SECONDS if sb.get("innings") == 1 else MATCH_RESET_SECONDS
         except Exception as e:
             print(f"[simulator] error: {e}")
-        await asyncio.sleep(2.5)
+        await asyncio.sleep(delay)
