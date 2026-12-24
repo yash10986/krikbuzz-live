@@ -602,6 +602,25 @@
 
     .metric-value.cyan { color: var(--cyan); }
     .metric-value.amber { color: var(--amber); }
+    .metric-value.rose { color: var(--rose); }
+    .metric-value.muted { color: var(--text-muted); }
+
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 520px) {
+      .metric-card.over-card {
+        flex: 1 1 100%;
+      }
+      .metric-card:not(.over-card) {
+        flex: 1 1 0;
+      }
+    }
 
     .over-strip {
       display: flex;
@@ -2054,6 +2073,11 @@
               <span class="metric-label">Run Rate</span>
               <span id="rr-main" class="metric-value">0.00</span>
             </div>
+            <div class="metric-card">
+              <span class="metric-label">Req. Rate</span>
+              <span id="rrr-main" class="metric-value muted">—</span>
+              <span id="rrr-sub" class="metric-sub">Innings 1</span>
+            </div>
             <div class="metric-card over-card">
               <span class="metric-label">This Over</span>
               <div id="over-strip" class="over-strip">
@@ -2974,6 +2998,69 @@
         if (tabName === "chat") loadChat();
       }
 
+      /* Required run rate UI (server values with client fallback) */
+      function updateRequiredRateUI(sb) {
+        const valEl = $("rrr-main");
+        const subEl = $("rrr-sub");
+        if (!valEl || !subEl) return;
+
+        const innings = Number(sb && sb.innings) || currentInnings;
+        const runs = Number(sb && sb.runs) || 0;
+        const wickets = Number(sb && sb.wickets) || 0;
+        const legalBalls = Number(sb && sb.legal_balls) || 0;
+        const crr = typeof (sb && sb.run_rate) === "number" ? sb.run_rate : 0;
+
+        if (innings !== 2) {
+          valEl.className = "metric-value muted";
+          valEl.textContent = "—";
+          subEl.textContent = "Innings 1";
+          return;
+        }
+
+        let target = sb && typeof sb.target === "number" ? sb.target : null;
+        let runsNeeded = sb && typeof sb.runs_needed === "number" ? sb.runs_needed : null;
+        const ballsLeft = sb && typeof sb.balls_left === "number" ? sb.balls_left : Math.max(0, 120 - legalBalls);
+        let rrr = sb && typeof sb.required_run_rate === "number" ? sb.required_run_rate : null;
+
+        // Fallback from streamed Innings 1 deliveries if backend omits target
+        if (target === null) {
+          const inn1Balls = allBalls.filter((b) => b.innings === 1);
+          if (inn1Balls.length > 0) {
+            const inn1Runs = inn1Balls.reduce((sum, b) => sum + (Number(b.runs) || 0), 0);
+            target = inn1Runs + 1;
+            runsNeeded = Math.max(0, target - runs);
+            if (runsNeeded === 0) rrr = 0;
+            else if (ballsLeft > 0 && wickets < 10) rrr = Number(((runsNeeded / ballsLeft) * 6).toFixed(2));
+          }
+        }
+
+        if (target === null) {
+          valEl.className = "metric-value muted";
+          valEl.textContent = "—";
+          subEl.textContent = "No target";
+          return;
+        }
+
+        if (runsNeeded === 0) {
+          valEl.className = "metric-value";
+          valEl.textContent = "Won";
+          subEl.textContent = `Target ${target} chased`;
+          return;
+        }
+
+        if (ballsLeft <= 0 || wickets >= 10 || rrr === null) {
+          valEl.className = "metric-value muted";
+          valEl.textContent = "—";
+          subEl.textContent = `Short ${runsNeeded} · T${target}`;
+          return;
+        }
+
+        const colorClass = rrr <= crr ? "" : rrr <= 12 ? " amber" : " rose";
+        valEl.className = `metric-value${colorClass}`;
+        valEl.textContent = rrr.toFixed(2);
+        subEl.textContent = `Need ${runsNeeded} (${ballsLeft}b) · T${target}`;
+      }
+
       /* Scoreboard & derived rendering */
       function updateScoreboardUI(sb) {
         if (!sb) return;
@@ -2993,6 +3080,7 @@
         $("next-over-label").textContent = `Innings ${currentInnings} · Over ${currentOver + 2}`;
         $("allout-badge").classList.toggle("hidden", wickets < 10);
         document.title = `${runs}/${wickets} (${overs}) · Krikbuzz Live`;
+        updateRequiredRateUI(sb);
         updatePredButtonHighlights();
       }
 
@@ -3431,6 +3519,9 @@
         $("score-main").textContent = "0/0";
         $("overs-main").textContent = "(0.0 ov)";
         $("rr-main").textContent = "0.00";
+        $("rrr-main").className = "metric-value muted";
+        $("rrr-main").textContent = "—";
+        $("rrr-sub").textContent = "Innings 1";
         $("proj-main").textContent = "—";
         $("innings-badge").textContent = "Innings 1";
         $("next-over-label").textContent = "Innings 1 · Over 2";
@@ -3659,6 +3750,9 @@
         $("chat-messages").innerHTML = '<div class="empty-state">No messages yet. Start the cheer!</div>';
         $("telemetry-seq").textContent = "0";
         $("hero-seq-pill").textContent = "Ball #0";
+        $("rrr-main").className = "metric-value muted";
+        $("rrr-main").textContent = "—";
+        $("rrr-sub").textContent = "Innings 1";
         loadMyPicks();
         renderMyPicks();
         hydrateInitialMeta();
@@ -3971,7 +4065,11 @@
       }
 
       function copyScoreSnapshot() {
-        const line = `${matchTitle} · ${$("score-main").textContent} ${$("overs-main").textContent} · CRR ${$("rr-main").textContent} · Innings ${currentInnings}`;
+        const rrrTxt = $("rrr-main").textContent.trim();
+        const rrrPart = currentInnings === 2 && rrrTxt && rrrTxt !== "—"
+          ? (rrrTxt === "Won" ? " · Target chased" : ` · RRR ${rrrTxt}`)
+          : "";
+        const line = `${matchTitle} · ${$("score-main").textContent} ${$("overs-main").textContent} · CRR ${$("rr-main").textContent}${rrrPart} · Innings ${currentInnings}`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(line)
             .then(() => showToast("Score copied to clipboard."))

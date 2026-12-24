@@ -42,7 +42,9 @@ MATCH_RESET_SECONDS = 12
 
 
 def is_innings_complete(board: dict) -> bool:
-    return board["legal_balls"] >= 120 or board["wickets"] >= 10
+    target = board.get("target")
+    chased = board.get("innings") == 2 and target is not None and board["runs"] >= target
+    return board["legal_balls"] >= 120 or board["wickets"] >= 10 or chased
 
 
 def ensure_demo_match(db: Session):
@@ -75,15 +77,44 @@ def compute_scoreboard(db: Session, match_id: str, innings: int) -> dict:
     balls_in_current_over = legal_balls % 6
     overs_str = f"{overs_completed}.{balls_in_current_over}"
     run_rate = round((runs / legal_balls) * 6, 2) if legal_balls > 0 else 0.0
+    balls_left = max(0, 120 - legal_balls)
+
+    target = None
+    runs_needed = None
+    required_run_rate = None
+    if innings == 2:
+        inn1_count = (
+            db.query(func.count(Ball.id))
+            .filter(Ball.match_id == match_id, Ball.innings == 1)
+            .scalar()
+            or 0
+        )
+        if inn1_count > 0:
+            inn1_runs = (
+                db.query(func.coalesce(func.sum(Ball.runs), 0))
+                .filter(Ball.match_id == match_id, Ball.innings == 1)
+                .scalar()
+                or 0
+            )
+            target = int(inn1_runs) + 1
+            runs_needed = max(0, target - runs)
+            if runs_needed == 0:
+                required_run_rate = 0.0
+            elif balls_left > 0 and wickets < 10:
+                required_run_rate = round((runs_needed / balls_left) * 6, 2)
 
     return {
         "innings": innings,
         "runs": runs,
         "wickets": wickets,
         "legal_balls": legal_balls,
+        "balls_left": balls_left,
         "overs": overs_str,
         "current_over": overs_completed,
         "run_rate": run_rate,
+        "target": target,
+        "runs_needed": runs_needed,
+        "required_run_rate": required_run_rate,
     }
 
 
